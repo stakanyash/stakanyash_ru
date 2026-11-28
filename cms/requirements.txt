@@ -1,0 +1,8 @@
+fastapi==0.165.0
+starlette==1.10.0
+uvicorn[standard]==0.54.0
+httpx==0.29.0
+markdown==3.11.4
+nh3==0.3.8
+argon2-cffi==25.1.0
+python-multipart==0.0.34

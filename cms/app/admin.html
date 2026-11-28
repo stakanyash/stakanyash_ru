@@ -1,0 +1,481 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="icon" href="/assets/favicon.ico"><title>CMS - stakanyash</title><style>
+:root{color-scheme:dark;--bg:#171a1c;--panel:#202528;--line:#343c40;--text:#f1eee9;--muted:#a5aaa9;--accent:#f0a98e;--teal:#78aaa4}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,sans-serif}.shell{max-width:1100px;margin:auto;padding:32px 22px 70px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:38px}.brand{font-weight:750;letter-spacing:.04em}.muted{color:var(--muted)}h1{font-size:clamp(30px,5vw,48px);line-height:1.08;margin:5px 0 12px}h2{font-size:21px;margin:0 0 16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin:20px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.wide{grid-column:1/-1}label{display:block;color:var(--muted);font-size:13px}input,textarea,select{width:100%;margin-top:6px;padding:12px 13px;background:#15191b;border:1px solid var(--line);border-radius:10px;color:var(--text);font:inherit}textarea{min-height:110px;resize:vertical}button{border:0;border-radius:10px;padding:11px 16px;background:var(--accent);color:#241b18;font-weight:700;cursor:pointer}button.secondary{background:#303a3d;color:var(--text)}button.danger{background:#593b3b;color:#ffe1dc}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.item{display:flex;justify-content:space-between;gap:15px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item button{padding:8px 11px}.hidden{display:none!important}.status{margin:12px 0;color:var(--teal);white-space:pre-wrap}.login{max-width:440px;margin:10vh auto}.tag{font-size:12px;color:var(--teal)}
+.modal-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.68);backdrop-filter:blur(5px)}
+.modal{width:min(100%,440px);padding:24px;background:#202528;border:1px solid #424b4f;border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.48)}
+.modal h2{margin:0 0 8px}.modal p{margin:0 0 18px}.modal input{margin-top:8px}.modal-error{min-height:22px;margin-top:10px;color:#efa08f;font-size:13px}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.github-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;grid-column:1/-1}
+.file-picker{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;padding:10px 12px;background:#15191b;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:13px}
+.file-picker button{flex:0 0 auto;padding:9px 14px;background:#303a3d;color:var(--text);border:1px solid #465155;transition:background .18s,border-color .18s}
+.file-picker button:hover{background:#3a464a;border-color:var(--teal)}
+.file-picker input[type=file]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.file-picker .file-name{min-width:0;overflow-wrap:anywhere}
+.cover-preview{display:flex;align-items:center;gap:12px;margin-top:10px;color:var(--muted);font-size:12px}
+.cover-preview img{width:112px;height:72px;object-fit:cover;border:1px solid var(--line);border-radius:9px;background:#15191b}
+@media(max-width:650px){.github-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.top{align-items:flex-start;gap:12px}.item{align-items:flex-start;flex-direction:column}}
+.check-auto{width:auto!important}.readme-editor{min-height:220px}.tiny-remove{padding:3px 7px}
+.project-group{margin:0 0 18px;padding:0 0 4px;border-bottom:1px solid var(--line)}
+.project-group:last-child{border-bottom:0;margin-bottom:0}
+.project-group-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0 8px;color:var(--text);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.project-group-head .muted{font-size:12px;letter-spacing:0;text-transform:none}
+.project-group .item{padding:10px 0}
+
+/* CMS participant editor layout fix v2 */
+.contributor-editor #participant-list,
+.contributor-editor #participant-list.contributor-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
+  gap: 9px;
+  margin-top: 13px;
+  align-items: start;
+}
+.contributor-editor #participant-list > .contributor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #191e20;
+}
+.contributor-editor .contributor-row-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  line-height: 1.4;
+}
+.contributor-editor .contributor-row-copy strong {
+  display: block;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.contributor-editor .contributor-row-copy span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.contributor-editor .contributor-row-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+.contributor-editor .contributor-row-actions button {
+  padding: 7px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.contributor-editor .contributor-form-actions { margin-top: 10px; }
+@media (max-width: 560px) {
+  .contributor-editor #participant-list,
+  .contributor-editor #participant-list.contributor-list { grid-template-columns: 1fr; }
+  .contributor-editor #participant-list > .contributor-row { align-items: flex-start; }
+  .contributor-editor .contributor-row-actions { gap: 5px; }
+}
+
+
+/* CMS participant CRM layout fix v3 */
+/* Deliberately target the actual participant list by ID, independent of row class names. */
+#participant-list {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)) !important;
+  gap: 8px !important;
+  align-items: start !important;
+  margin-top: 12px !important;
+}
+#participant-list > .item,
+#participant-list > .contributor-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border: 1px solid var(--line, #394246) !important;
+  border-radius: 10px !important;
+  background: #191e20 !important;
+}
+#participant-list > .item > div:first-child,
+#participant-list > .contributor-row > div:first-child,
+#participant-list .contributor-row-copy {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+  line-height: 1.4 !important;
+}
+#participant-list strong {
+  display: block !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  line-height: 1.4 !important;
+  overflow-wrap: anywhere !important;
+}
+#participant-list .muted,
+#participant-list .contributor-row-copy span,
+#participant-list .contributor-row-copy p {
+  display: block !important;
+  margin: 0 !important;
+  color: var(--muted, #aeb8bb) !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  overflow-wrap: anywhere !important;
+}
+#participant-list > .item > .actions,
+#participant-list > .contributor-row > .actions,
+#participant-list .contributor-row-actions {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  margin: 0 !important;
+}
+#participant-list button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 7px 10px !important;
+  white-space: nowrap !important;
+}
+@media (max-width: 560px) {
+  #participant-list { grid-template-columns: 1fr !important; }
+  #participant-list > .item,
+  #participant-list > .contributor-row { align-items: flex-start !important; }
+  #participant-list > .item > .actions,
+  #participant-list > .contributor-row > .actions,
+  #participant-list .contributor-row-actions { gap: 4px !important; }
+}
+
+/* Project editor modal */
+.editor-overlay{position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,10,11,.72);backdrop-filter:blur(6px)}
+.editor-dialog{display:flex;flex-direction:column;width:min(100%,1040px);max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);background:var(--panel);border:1px solid #424b4f;border-radius:20px;box-shadow:0 30px 90px rgba(0,0,0,.55);overflow:hidden;animation:editor-in .18s ease-out}
+@keyframes editor-in{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.editor-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px 24px 16px;border-bottom:1px solid var(--line);background:#202528;flex:0 0 auto}
+.editor-heading{min-width:0}
+.editor-head h2{margin:4px 0 0;font-size:23px;line-height:1.2;overflow-wrap:anywhere}
+.editor-close{flex:0 0 auto;padding:8px 13px;border:1px solid var(--line);border-radius:10px;background:#303a3d;color:var(--text);font-size:22px;line-height:1;font-weight:500}
+.editor-close:hover{background:#3a464a;border-color:var(--teal)}
+.editor-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 24px 26px;scrollbar-gutter:stable}
+.editor-body .grid{gap:16px}
+.editor-body .download-editor{margin:12px 0;padding:14px;border-radius:12px}
+.editor-body .download-editor .grid{gap:10px}
+.editor-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 24px;border-top:1px solid var(--line);background:#1b2022;flex:0 0 auto}
+.editor-foot .status{margin:0;flex:1 1 240px;font-size:13px;line-height:1.45}
+.editor-actions{margin:0;justify-content:flex-end}
+html.modal-open,html.modal-open body{overflow:hidden}
+@media(max-width:700px){
+  .editor-overlay{padding:0}
+  .editor-dialog{width:100%;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;border-radius:0;border:0}
+  .editor-head{padding:14px 16px 12px}
+  .editor-head h2{font-size:20px}
+  .editor-body{padding:16px}
+  .editor-foot{padding:12px 16px;gap:10px}
+  .editor-foot .status{flex-basis:100%}
+  .editor-actions{width:100%}
+  .editor-actions button{flex:1 1 auto}
+}
+
+/* Upload progress */
+.upload-status{margin-top:10px;padding:12px 13px;background:#15191b;border:1px solid var(--line);border-radius:10px;font-size:13px;color:var(--muted)}
+.upload-summary{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;color:var(--text);font-weight:600;overflow-wrap:anywhere}
+.upload-summary span:last-child{flex:0 0 auto;color:var(--teal);font-variant-numeric:tabular-nums}
+.progress{position:relative;height:8px;overflow:hidden;border-radius:999px;background:#2b3336}
+.progress-lg{height:10px;margin-top:2px}
+.progress-bar{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--accent));transition:width .18s ease}
+.upload-queue{display:grid;gap:8px;max-height:190px;margin:12px 0 0;padding:0;overflow-y:auto;list-style:none}
+.upload-item{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#191e20}
+.upload-item-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px;font-size:12px}
+.upload-item-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-weight:600}
+.upload-item-status{flex:0 0 auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.upload-item .progress{height:5px}
+.upload-item.is-done{border-color:rgba(120,170,164,.45)}
+.upload-item.is-done .upload-item-status{color:var(--teal)}
+.upload-item.is-error{border-color:rgba(239,160,143,.5)}
+.upload-item.is-error .upload-item-status{color:#efa08f}
+.upload-error{margin:8px 0 0;color:#efa08f;font-size:12px;overflow-wrap:anywhere}
+
+/* Toast */
+.toast{position:fixed;z-index:850;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));padding:12px 18px;border:1px solid rgba(120,170,164,.45);border-radius:12px;background:#202528;color:var(--text);box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:14px;font-weight:600;text-align:center}
+.toast.error{border-color:rgba(239,160,143,.55);color:#ffd9cf}
+.toast.warn{border-color:rgba(240,169,142,.55);color:#ffe3d3}
+
+/* Hero project setting */
+.hero-setting select{margin-top:6px}
+/* Unused uploads */
+.unused-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#15191b;font-size:13px}
+.unused-select-all{display:flex!important;align-items:center;gap:8px;margin:0!important;color:var(--text)!important;font-size:13px!important;font-weight:600;cursor:pointer}
+.unused-select-all input,.unused-row input{width:auto!important;margin:0!important;padding:0!important;accent-color:var(--accent)}
+.unused-totals{color:var(--muted);font-size:13px}
+.unused-list{display:grid;gap:7px;margin-top:10px;max-height:430px;overflow:auto;padding-right:4px}
+.unused-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#191e20;color:var(--text);font-size:13px;cursor:pointer}
+.unused-name{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.unused-size,.unused-date{color:var(--muted);font-size:12px;white-space:nowrap}
+.unused-warnings{margin-top:10px;padding:10px 12px;border:1px solid rgba(240,169,142,.35);border-radius:10px;background:rgba(240,169,142,.06);color:#ffd8c7;font-size:12px;line-height:1.5;white-space:pre-wrap}
+.unused-results{display:grid;gap:6px;margin-top:14px}
+.unused-results h3{margin:0 0 2px;color:var(--muted);font-size:13px;font-weight:600}
+.unused-result{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#191e20;font-size:12px}
+.unused-result strong{overflow-wrap:anywhere;font-size:12px}
+.unused-result span{color:var(--muted);text-align:right;overflow-wrap:anywhere}
+.unused-result.is-deleted{border-color:rgba(120,170,164,.45)}
+.unused-result.is-used{border-color:rgba(240,169,142,.55)}
+.unused-result.is-error,.unused-result.is-unsafe{border-color:rgba(239,160,143,.55)}
+.unused-result.is-missing{opacity:.8}
+.actions button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+@media(max-width:650px){.unused-row{grid-template-columns:auto minmax(0,1fr)}.unused-size,.unused-date{grid-column:2;justify-self:start}.unused-result{flex-direction:column;gap:3px}.unused-result span{text-align:left}}
+</style></head><body><main class="shell"><header class="top"><div class="brand">stakanyash <span class="muted">/ ADMIN CMS</span></div><button id="logout" class="secondary hidden">Выйти</button></header>
+<section id="login" class="panel login"><p class="tag">ЗАЩИЩЁННАЯ АДМИНИСТРАЦИЯ</p><h1>Вход</h1><p class="muted">Введи пароль администратора.</p><form id="login-form"><label>Пароль<input id="password" type="password" autocomplete="current-password" required></label><div class="actions"><button>Войти</button></div></form><div id="login-status" class="status"></div></section>
+<section id="app" class="hidden"><p class="tag">УПРАВЛЕНИЕ САЙТОМ</p><h1>Проекты</h1><p class="muted">Управление каталогом, описаниями, README, изображениями и файлами релизов. Доступ только по паролю администратора.</p><div class="panel"><div id="project-list"></div><div class="actions"><button id="new">Добавить проект</button><button type="button" class="secondary" id="backup">Скачать резервную копию</button>
+<button type="button" class="secondary" id="restore-trigger">Восстановить из копии</button>
+<input id="restore-file" type="file" accept=".zip,application/zip" hidden>
+<div id="restore-panel" class="hidden"><label>Подтверждение восстановления: введи RESTORE<input id="restore-confirm" autocomplete="off"></label><button type="button" id="restore-submit">Подтвердить восстановление</button><button type="button" class="secondary" id="restore-cancel">Отмена</button></div></div></div>
+<div class="panel hero-setting"><h2>Hero-блок на главной</h2><p class="muted">Выбери проект для верхнего блока главной страницы. На сайте используются актуальные название, обложка и ссылка проекта. Если проект станет черновиком или будет удалён, автоматически вернётся заглушка.</p><label>Проект в Hero-блоке<select id="hero-project"></select></label><div class="actions"><button type="button" id="save-hero">Сохранить выбор</button></div><div id="hero-status" class="status"></div></div>
+<div class="panel"><h2>Состояние сайта</h2><p class="muted">При включении режима обслуживания публичные страницы и API будут закрыты заглушкой. Админка останется доступна.</p><label>Текст заглушки<textarea id="maintenance-message" placeholder="Напиши сообщение для посетителей…"></textarea></label><div class="actions"><button type="button" class="secondary" id="save-settings">Сохранить текст</button><button type="button" id="maintenance-toggle">Включить режим обслуживания</button></div><div id="maintenance-status" class="status"></div></div>
+<div class="panel"><h2>Категории проектов</h2><p class="muted">Внутренний тег используется в данных, названия RU/EN видны посетителям.</p><div id="category-list"></div><div class="grid"><label>Внутренний тег<input id="cat-tag" placeholder="tool"></label><label>Порядок<input id="cat-order" type="number" value="100"></label><label>Название RU<input id="cat-ru"></label><label>Название EN<input id="cat-en"></label></div><div class="actions"><button type="button" id="add-category">Добавить категорию</button></div><div id="category-status" class="status"></div></div>
+<div class="panel"><h2>Неиспользуемые файлы загрузок</h2><p class="muted">Сканирование проверяет обложки, галереи, релизы, README и все остальные поля проектов. Перед удалением каждый файл повторно проверяется на сервере; используемые и небезопасные файлы не удаляются.</p><div class="actions"><button type="button" id="scan-uploads">Сканировать загрузки</button><button type="button" class="danger" id="delete-unused" disabled>Удалить выбранные</button></div><div id="unused-status" class="status"></div><div id="unused-warnings" class="unused-warnings hidden"></div><div id="unused-summary" class="unused-summary hidden"><label class="unused-select-all"><input type="checkbox" id="unused-all" class="check-auto"> Выбрать все</label><span class="unused-totals" id="unused-totals"></span></div><div id="unused-list" class="unused-list"><p class="muted">Нажми «Сканировать загрузки», чтобы найти файлы, которые не используются ни одним проектом.</p></div><div id="unused-results" class="unused-results"></div></div>
+<form id="editor" class="editor-overlay hidden">
+  <section class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+    <header class="editor-head">
+      <div class="editor-heading">
+        <span class="tag" id="editor-eyebrow">ПРОЕКТ</span>
+        <h2 id="editor-title">Новый проект</h2>
+      </div>
+      <button type="button" class="editor-close" id="editor-close" aria-label="Закрыть редактор" title="Закрыть">×</button>
+    </header>
+    <div class="editor-body" id="editor-body">
+      <div class="grid">
+        <label>ID (латиница, цифры, дефис)<input id="id" required pattern="[a-z0-9][a-z0-9-]{1,63}"></label>
+        <label>Название<input id="title" required></label>
+        <label>Категория<select id="kind"></select></label>
+        <label>Статус / тип<input id="type" placeholder="Инструмент"></label>
+        <label>Порядок в каталоге<input id="rank" type="number" min="0" step="1"></label>
+        <label><input id="featured" type="checkbox" class="check-auto"> Избранный проект</label>
+        <label><input id="legacy" type="checkbox" class="check-auto"> Legacy / неактуален</label>
+        <label class="wide">GitHub repository<input id="github-url" type="url" inputmode="url" placeholder="https://github.com/owner/repository"><small class="muted">Полная ссылка на репозиторий GitHub.</small></label>
+        <label class="wide">Обложка проекта
+          <div class="file-picker">
+            <button type="button" id="choose-cover">Выбрать изображение</button>
+            <span class="file-name" id="cover-file-name">Файл не выбран</span>
+            <input id="cover-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+          </div>
+          <input id="cover" type="hidden">
+          <div class="upload-status" id="cover-upload-status" hidden></div>
+          <div class="cover-preview" id="cover-preview"><span>Предпросмотр обложки появится здесь</span></div>
+        </label>
+        <label class="wide">Галерея (по одному пути на строку)<textarea id="gallery"></textarea></label>
+        <label class="wide">Загрузить изображения или файлы релизов
+          <div class="file-picker">
+            <button type="button" id="choose-upload">Обзор файлов</button>
+            <span class="file-name" id="upload-file-name">Файлы не выбраны</span>
+            <input id="upload" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.zip,.7z,.exe,.msi,.apk,.ogg,.mp3,.mp4" multiple>
+          </div>
+          <small class="muted">Изображения попадут в галерею; остальные файлы - в список релизов. Максимальный размер задаётся на сервере.</small>
+        </label>
+        <div class="wide upload-status" id="upload-status" hidden></div>
+        <label>Краткое описание RU<textarea id="ru-short"></textarea></label>
+        <label>Краткое описание EN<textarea id="en-short"></textarea></label>
+        <label>Описание RU<textarea id="ru-body"></textarea></label>
+        <label>Описание EN<textarea id="en-body"></textarea></label>
+        <div class="wide contributor-editor">
+          <label>Участники разработки</label>
+          <small class="muted">Добавляй всех участников, включая себя. Во втором поле укажи роль или конкретный вклад: разработка, сюжет, тестирование, озвучка и т. д.</small>
+          <div class="grid">
+            <input id="participant-name" placeholder="Имя или ник участника">
+            <input id="participant-contribution" placeholder="Роль / вклад - RU">
+            <input id="participant-contribution-en" placeholder="Role / contribution - EN">
+          </div>
+          <div class="actions contributor-form-actions">
+            <button type="button" class="secondary" id="add-participant">+ Добавить участника</button>
+            <button type="button" class="secondary hidden" id="cancel-participant-edit">Отмена</button>
+          </div>
+          <div id="participant-list" class="contributor-list"></div>
+        </div>
+        <label>Дополнительные примечания об авторстве - RU<textarea id="credits" placeholder="Дополнительная информация об авторстве (необязательно)"></textarea></label>
+        <label>Additional authorship notes - EN<textarea id="credits-en" placeholder="Additional credits and acknowledgements (optional)"></textarea></label>
+        <div class="wide">
+          <label>Релизы и загрузки</label>
+          <div id="downloads-list"></div>
+          <div class="actions"><button type="button" class="secondary" id="add-download">Добавить релиз / файл</button></div>
+        </div>
+        <div class="wide">
+          <strong>README — Markdown</strong>
+          <p class="muted">Поддерживаются заголовки, списки, таблицы, ссылки, изображения, цитаты, выделение текста, блоки кода и другие стандартные элементы Markdown. Заполняй русскую и английскую версии отдельно.</p>
+        </div>
+        <label class="wide">README — Русский<textarea id="readme-ru" class="readme-editor" placeholder="# Описание проекта (RU)"></textarea></label>
+        <label class="wide">README — English<textarea id="readme-en" class="readme-editor" placeholder="# Project description (EN)"></textarea></label>
+        <div class="wide muted" id="readme-meta" role="status" aria-live="polite"></div>
+        <label><input id="published" type="checkbox" checked class="check-auto"> Опубликован</label>
+      </div>
+    </div>
+    <footer class="editor-foot">
+      <div id="editor-status" class="status" role="status" aria-live="polite"></div>
+      <div class="actions editor-actions">
+        <button type="submit" id="editor-save">Сохранить</button>
+        <button type="button" class="secondary" id="preview-project">Предпросмотр</button>
+        <button type="button" class="secondary" id="sync">Синхронизировать README с GitHub</button>
+        <button type="button" class="secondary" id="cancel">Закрыть</button>
+      </div>
+    </footer>
+  </section>
+</form></section></main>
+<div id="ui-modal" class="modal-backdrop hidden" role="presentation"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="ui-modal-title"><h2 id="ui-modal-title"></h2><p id="ui-modal-description" class="muted"></p><form id="ui-modal-form"><div id="ui-modal-fields"></div><div id="ui-modal-error" class="modal-error" role="alert"></div><div class="modal-actions"><button type="button" class="secondary" id="ui-modal-cancel">Отмена</button><button type="submit" id="ui-modal-submit">Подтвердить</button></div></form></section></div>
+<div id="password-modal" class="modal-backdrop hidden" role="presentation">
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="password-modal-title" aria-describedby="password-modal-description">
+    <h2 id="password-modal-title">Подтверждение действия</h2>
+    <p id="password-modal-description" class="muted">Для изменения состояния сайта повторно введи пароль администратора.</p>
+    <form id="password-modal-form">
+      <label for="maintenance-password">Пароль администратора</label>
+      <input id="maintenance-password" type="password" autocomplete="current-password" required>
+      <div id="password-modal-error" class="modal-error" role="alert"></div>
+      <div class="modal-actions"><button type="button" class="secondary" id="password-modal-cancel">Отмена</button><button type="submit" id="password-modal-submit">Подтвердить</button></div>
+    </form>
+  </section>
+</div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<script>
+const $=s=>document.querySelector(s);let csrf='',projects=[],editing=null,editingProject=null,categories=[],participants=[],maintenanceEnabled=false,heroProjectId='',unusedFiles=[],unusedScanning=false,editorReady=false,editorDirty=false,editorSaving=false,editorLoading=false,uploadsInProgress=0,editorOpenToken=0;
+async function api(url,opts={}){opts.headers={...(opts.headers||{}),'Content-Type':'application/json','X-CSRF-Token':csrf};const r=await fetch(url,{...opts,credentials:'same-origin'});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||`HTTP ${r.status}`);return d}
+function show(auth){$('#login').classList.toggle('hidden',auth);$('#app').classList.toggle('hidden',!auth);$('#logout').classList.toggle('hidden',!auth)}
+function status(s,id='editor-status'){ $( '#'+id).textContent=s }
+function toast(message,kind='ok'){const el=$('#toast');el.textContent=message;el.className='toast '+kind;el.classList.remove('hidden');clearTimeout(toast._timer);toast._timer=setTimeout(()=>el.classList.add('hidden'),4600)}
+function notify(message,kind='ok'){if(!$('#editor').classList.contains('hidden')){status(message);return}toast(message,kind)}
+function setPageLock(on){document.documentElement.classList.toggle('modal-open',on)}
+function formatDate(value){if(!value)return '';const d=new Date(value);return Number.isNaN(d.getTime())?String(value):d.toLocaleString('ru-RU',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function formatBytes(bytes){if(!Number.isFinite(bytes)||bytes<=0)return '0 Б';const units=['Б','КБ','МБ','ГБ'];let i=0,n=bytes;while(n>=1024&&i<units.length-1){n/=1024;i++}return `${n>=100||i===0?Math.round(n):n.toFixed(1)} ${units[i]}`}
+function projectOrderValue(p){if(p.category_rank!==null&&p.category_rank!==undefined){const categoryRank=Number(p.category_rank);if(Number.isFinite(categoryRank))return categoryRank}if(p.rank!==null&&p.rank!==undefined){const globalRank=Number(p.rank);if(Number.isFinite(globalRank))return globalRank}return 1000000}
+function categoryName(tag){if(!tag)return 'Без категории';const category=categories.find(c=>c.tag===tag);return category?`${category.name_ru} / ${category.name_en}`:tag}
+function renderProjectList(){
+ const groups=new Map();
+ for(const p of projects){const key=p.kind||'';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p)}
+ const ordered=[...categories.map(c=>c.tag),...[...groups.keys()].filter(tag=>tag&&!categories.some(c=>c.tag===tag)),''];
+ const sections=[];
+ for(const tag of ordered){
+  const items=(groups.get(tag)||[]).slice().sort((a,b)=>projectOrderValue(a)-projectOrderValue(b)||String(a.id).localeCompare(String(b.id)));
+  if(!items.length)continue;
+  sections.push(`<div class="project-group"><div class="project-group-head"><strong>${esc(categoryName(tag))}</strong><span class="muted">${items.length}</span></div>${items.map((p,index)=>`<div class="item"><div><strong>${esc(p.title)}</strong><div class="muted">${esc(p.id)} · ${p.published?'Опубликован':'Черновик'}${p.updatedAt?' · '+esc(formatDate(p.updatedAt)):''}</div></div><div class="actions"><button type="button" class="secondary tiny-remove" data-move-project="${esc(p.id)}" data-move-direction="up" ${index===0?'disabled':''} aria-label="Выше">↑</button><button type="button" class="secondary tiny-remove" data-move-project="${esc(p.id)}" data-move-direction="down" ${index===items.length-1?'disabled':''} aria-label="Ниже">↓</button><button class="secondary" data-edit="${esc(p.id)}">Изменить</button><button class="danger" data-delete="${esc(p.id)}">Удалить</button></div></div>`).join('')}</div>`);
+ }
+ $('#project-list').innerHTML=sections.join('')||'<p class="muted">Проектов пока нет.</p>';
+}
+async function refresh(){projects=await api('/api/admin/projects');renderProjectList();renderHeroSelect(heroProjectId)}
+function renderHeroSelect(selected=heroProjectId){const select=$('#hero-project');if(!select)return;const current=selected||'';const known=projects.some(p=>p.id===current);const options=['<option value="">Заглушка «Мои проекты»</option>'];for(const p of projects)options.push(`<option value="${esc(p.id)}">${esc(p.title)} · ${esc(p.id)}${p.published?'':' · черновик'}</option>`);if(current&&!known)options.push(`<option value="${esc(current)}">Проект не найден: ${esc(current)}</option>`);select.innerHTML=options.join('');select.value=current;}
+async function loadSettings(){const d=await api('/api/admin/settings');categories=d.categories||[];maintenanceEnabled=d.maintenance_enabled;heroProjectId=d.hero_project_id||'';$('#maintenance-message').value=d.maintenance_message||'';$('#maintenance-toggle').textContent=maintenanceEnabled?'Выключить режим обслуживания':'Включить режим обслуживания';renderCategories();fillCategorySelect();renderHeroSelect(heroProjectId);if(projects.length)renderProjectList();}
+function fillCategorySelect(selected){$('#kind').innerHTML=categories.map(c=>`<option value="${esc(c.tag)}">${esc(c.name_ru)} / ${esc(c.name_en)} (${esc(c.tag)})</option>`).join('');if(selected)$('#kind').value=selected;}
+function renderCategories(){$('#category-list').innerHTML=categories.map((c,index)=>`<div class="item"><div><strong>${esc(c.name_ru)} / ${esc(c.name_en)}</strong><div class="muted">${esc(c.tag)} · порядок ${esc(c.sort_order)}</div></div><div class="actions"><button type="button" class="secondary tiny-remove" data-category-move="${esc(c.tag)}" data-move-direction="up" ${index===0?'disabled':''} aria-label="Выше">↑</button><button type="button" class="secondary tiny-remove" data-category-move="${esc(c.tag)}" data-move-direction="down" ${index===categories.length-1?'disabled':''} aria-label="Ниже">↓</button><button type="button" class="secondary" data-category-edit="${esc(c.tag)}">Изменить</button><button type="button" class="danger" data-category-delete="${esc(c.tag)}">Удалить</button></div></div>`).join('')||'<p class="muted">Категорий пока нет.</p>';}
+let editingParticipantIndex=null;
+function resetParticipantEditor(){editingParticipantIndex=null;$('#participant-name').value='';$('#participant-contribution').value='';$('#participant-contribution-en').value='';$('#add-participant').textContent='+ Добавить участника';$('#cancel-participant-edit').classList.add('hidden');}
+function renderPeople(){$('#participant-list').innerHTML=participants.map((x,i)=>`<div class="contributor-row"><div class="contributor-row-copy"><strong>${esc(x.name)}</strong><span>RU: ${esc(x.contribution||'-')}</span><span>EN: ${esc(x.contribution_en||'-')}</span></div><div class="contributor-row-actions"><button type="button" class="secondary" data-participant-edit="${i}">Изменить</button><button type="button" class="danger" data-participant-remove="${i}">Удалить</button></div></div>`).join('')||'<p class="muted">Участники пока не добавлены.</p>';}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function val(id,v){$('#'+id).value=v??''}
+let uiModalResolve=null;
+function closeUiModal(result=null){$('#ui-modal').classList.add('hidden');if(uiModalResolve){uiModalResolve(result);uiModalResolve=null;}}
+function uiDialog({title,description='',fields=[],confirm='Подтвердить',danger=false}){return new Promise(resolve=>{uiModalResolve=resolve;$('#ui-modal-title').textContent=title;$('#ui-modal-description').textContent=description;$('#ui-modal-fields').innerHTML=fields.map(f=>`<label>${esc(f.label)}<input name="${esc(f.name)}" type="${f.type||'text'}" value="${esc(f.value??'')}" ${f.required?'required':''}></label>`).join('');$('#ui-modal-submit').textContent=confirm;$('#ui-modal-submit').classList.toggle('danger',danger);$('#ui-modal-error').textContent='';$('#ui-modal').classList.remove('hidden');$('#ui-modal-fields').querySelector('input')?.focus();});}
+$('#ui-modal-cancel').onclick=()=>closeUiModal(null);
+$('#ui-modal').onclick=e=>{if(e.target===$('#ui-modal'))closeUiModal(null)};
+$('#ui-modal-form').onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget).entries());closeUiModal(data)};
+function renderCoverPreview(url){const box=$('#cover-preview');if(!url){box.innerHTML='<span>Предпросмотр обложки появится здесь</span>';return;}box.innerHTML=`<img src="${esc(url)}" alt="Предпросмотр обложки"><span>${esc(url)}</span>`;}
+$('#choose-cover').onclick=()=>$('#cover-upload').click();
+$('#choose-upload').onclick=()=>$('#upload').click();
+function uploadFile(file,onProgress){return new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open('POST','/api/admin/upload');xhr.withCredentials=true;xhr.setRequestHeader('X-CSRF-Token',csrf);xhr.upload.onprogress=e=>{if(e.lengthComputable&&onProgress)onProgress(e.loaded,e.total)};xhr.onload=()=>{let data={};try{data=JSON.parse(xhr.responseText||'{}')}catch{}if(xhr.status>=200&&xhr.status<300&&data.url)resolve(data);else reject(Error(data.detail||`Ошибка загрузки (HTTP ${xhr.status})`))};xhr.onerror=()=>reject(Error('Сетевая ошибка при загрузке файла'));xhr.onabort=()=>reject(Error('Загрузка отменена'));xhr.timeout=15*60*1000;xhr.ontimeout=()=>reject(Error('Время загрузки истекло'));const form=new FormData();form.append('file',file);xhr.send(form)})}
+function clearUploadStatus(){const box=$('#upload-status');box.hidden=true;box.innerHTML='';$('#upload-file-name').textContent='Файлы не выбраны'}
+$('#cover-upload').onchange=async()=>{const file=$('#cover-upload').files[0];if(!file)return;if(uploadsInProgress>0){$('#cover-upload').value='';notify('Дождись завершения текущей загрузки.','warn');return}$('#cover-file-name').textContent=file.name;const box=$('#cover-upload-status');box.hidden=false;box.innerHTML='<div class="upload-summary"><span data-role="label">Загрузка обложки…</span><span data-role="percent">0%</span></div><div class="progress"><div class="progress-bar" data-role="bar"></div></div>';if(box.scrollIntoView)box.scrollIntoView({block:'nearest',behavior:'smooth'});const bar=box.querySelector('[data-role="bar"]'),label=box.querySelector('[data-role="label"]'),percent=box.querySelector('[data-role="percent"]');uploadsInProgress++;updateEditorControls();markDirty();try{const data=await uploadFile(file,(loaded,total)=>{const pct=Math.round((total?loaded/total:0)*100);bar.style.width=pct+'%';percent.textContent=pct+'%'});$('#cover').value=data.url;renderCoverPreview(data.url);bar.style.width='100%';percent.textContent='100%';label.textContent='Обложка загружена · '+formatBytes(file.size);notify('Обложка загружена. Нажми «Сохранить», чтобы применить.')}catch(e){box.innerHTML='<div class="upload-summary"><span>Ошибка загрузки обложки</span></div><p class="upload-error"></p>';box.querySelector('.upload-error').textContent=e.message;notify(e.message,'error')}finally{uploadsInProgress--;updateEditorControls();$('#cover-upload').value=''}};
+function renderDownloads(items=[]){$('#downloads-list').innerHTML=items.map((d,i)=>`<div class="panel download-editor" data-download="${i}"><div class="grid"><label>Версия<input data-field="version" value="${esc(d.version||'')}"></label><label>Название<input data-field="name" value="${esc(d.name||'')}"></label><label>Платформа<input data-field="platform" value="${esc(d.platform||'')}"></label><label>Размер<input data-field="size" value="${esc(d.size||'')}"></label><label>Дата<input data-field="date" value="${esc(d.date||'')}"></label><label class="wide">Файл (путь или URL)<input data-field="file" value="${esc(d.file||'')}"></label><label class="wide">Примечания к релизу — RU<textarea data-field="notes_ru">${esc(d.notes_ru||d.notes||'')}</textarea></label><label class="wide">Release notes — EN<textarea data-field="notes_en">${esc(d.notes_en||d.notes||'')}</textarea></label></div><div class="actions"><button type="button" class="danger" data-remove-download="${i}">Удалить файл</button></div></div>`).join('')||'<p class="muted">Релизы пока не добавлены.</p>'; }
+function getDownloads(){return [...document.querySelectorAll('[data-download]')].map(row=>{const out={};row.querySelectorAll('[data-field]').forEach(el=>out[el.dataset.field]=el.value.trim());return out;});}
+function renderReadmeMeta(readme){const el=$('#readme-meta');if(!readme){el.textContent='';return}const labels={manual:'ручная правка',synced:'синхронизировано',empty:'пусто','sync-error':'ошибка синхронизации'};const parts=[];if(readme.status)parts.push('README: '+(labels[readme.status]||readme.status));else if(readme.source==='manual')parts.push('README: ручная правка');else if(readme.source==='github')parts.push('README: GitHub');if(readme.synced_at)parts.push(`Синхронизация с GitHub: ${formatDate(readme.synced_at)}`);else parts.push('Синхронизация с GitHub: не выполнялась');if(readme.last_error)parts.push(readme.last_error);el.textContent=parts.join(' · ')}
+function updateEditorControls(){const save=$('#editor-save');if(!save)return;save.disabled=!editorReady||editorSaving||editorLoading||uploadsInProgress>0;save.textContent=editorSaving?'Сохраняю…':(uploadsInProgress>0?'Идёт загрузка…':'Сохранить');$('#preview-project').disabled=!editorReady||editorSaving;$('#sync').disabled=!editorReady||editorSaving||uploadsInProgress>0;$('#cancel').disabled=editorSaving;$('#editor-close').disabled=editorSaving}
+function markDirty(){if(editorReady)editorDirty=true}
+function resetEditorFields(){val('id','');$('#id').disabled=false;val('title','');val('type','');val('rank',projects.length+1);$('#featured').checked=false;$('#legacy').checked=false;val('github-url','');val('cover','');$('#cover-upload').value='';$('#cover-file-name').textContent='Файл не выбран';$('#cover-upload-status').hidden=true;$('#cover-upload-status').innerHTML='';renderCoverPreview('');val('gallery','');val('ru-short','');val('en-short','');val('ru-body','');val('en-body','');val('credits','');val('credits-en','');val('readme-ru','');val('readme-en','');$('#readme-meta').textContent='';$('#published').checked=true;resetParticipantEditor();participants=[];renderPeople();renderDownloads([]);$('#upload').value='';clearUploadStatus()}
+function fillEditor(p){val('id',p?.id);$('#id').disabled=!!p?.id;val('title',p?.title);fillCategorySelect(p?.kind||categories[0]?.tag||'tool');val('rank',p?.rank??projects.length+1);$('#featured').checked=!!p?.featured;$('#legacy').checked=!!p?.legacy;val('type',p?.ru?.type);val('github-url',p?.owner&&p?.repo?`https://github.com/${p.owner}/${p.repo}`:'');val('cover',p?.cover);$('#cover-upload').value='';$('#cover-upload-status').hidden=true;$('#cover-upload-status').innerHTML='';$('#cover-file-name').textContent=p?.cover?'Текущая обложка загружена':'Файл не выбран';renderCoverPreview(p?.cover||'');val('gallery',(p?.gallery||[]).join('\n'));val('ru-short',p?.ru?.short);val('en-short',p?.en?.short);val('ru-body',p?.ru?.body);val('en-body',p?.en?.body);val('credits',p?.credits);val('credits-en',p?.credits_en);resetParticipantEditor();participants=[...(p?.participants||[])];for(const name of (p?.developers||[])){if(!participants.some(x=>String(x.name).toLowerCase()===String(name).toLowerCase()))participants.unshift({name,contribution:'Разработка'})}renderPeople();renderDownloads(p?.downloads||[]);const readme=p?.readme||{};val('readme-ru',readme.markdown_ru??readme.markdown??'');val('readme-en',readme.markdown_en??readme.markdown??'');renderReadmeMeta(p?.readme);$('#published').checked=p?.published!==false;$('#upload').value='';clearUploadStatus();updateEditorControls()}
+async function edit(p){const token=++editorOpenToken;editing=p?.id||null;editingProject=p||null;editorReady=false;editorDirty=false;editorSaving=false;editorLoading=false;$('#editor').classList.remove('hidden');setPageLock(true);$('#editor-title').textContent=p?'Редактировать проект':'Новый проект';$('#editor-eyebrow').textContent=p?`ПРОЕКТ · ${p.id}`:'НОВЫЙ ПРОЕКТ';$('#editor-status').textContent=p?'Загружаю данные проекта…':'';$('#editor-body').scrollTop=0;updateEditorControls();if(p?.id){editorLoading=true;updateEditorControls();try{const full=await api('/api/admin/projects/'+encodeURIComponent(p.id));if(token!==editorOpenToken)return;editingProject=full;fillEditor(full);editorReady=true;$('#editor-status').textContent=''}catch(e){if(token!==editorOpenToken)return;$('#editor-status').textContent='Не удалось загрузить проект: '+e.message;return}finally{if(token===editorOpenToken){editorLoading=false;updateEditorControls()}}}else{resetEditorFields();fillCategorySelect(categories[0]?.tag||'tool');editorReady=true;updateEditorControls()}if(token===editorOpenToken){$('#editor-body').scrollTop=0;$('#title').focus({preventScroll:true});editorDirty=false}}
+function closeEditor(){editorOpenToken++;$('#editor').classList.add('hidden');setPageLock(false);editorReady=false;editorDirty=false;editorSaving=false;editorLoading=false;uploadsInProgress=0;editing=null;editingProject=null;$('#editor-status').textContent='';updateEditorControls()}
+async function requestCloseEditor(){if($('#editor').classList.contains('hidden'))return;if(editorSaving){notify('Дождись завершения сохранения.','warn');return}if(uploadsInProgress>0){notify('Дождись завершения загрузки файлов.','warn');return}if(editorDirty){const answer=await uiDialog({title:'Закрыть без сохранения?',description:'В редакторе есть несохранённые изменения. Если закрыть сейчас, они будут потеряны.',confirm:'Закрыть без сохранения',danger:true});if(!answer)return}closeEditor()}
+$('#login-form').onsubmit=async e=>{e.preventDefault();status('Проверяю…','login-status');try{const d=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({password:$('#password').value})}).then(async r=>{let x=await r.json();if(!r.ok)throw Error(x.detail);return x});csrf=d.csrf;show(true);await refresh();await loadSettings()}catch(x){status(x.message,'login-status')}};
+$('#logout').onclick=async()=>{try{await api('/api/admin/logout',{method:'POST'})}finally{csrf='';show(false)}};
+$('#new').onclick=()=>edit(null);$('#cancel').onclick=requestCloseEditor;$('#editor-close').onclick=requestCloseEditor;
+$('#editor').onclick=e=>{if(e.target===$('#editor'))requestCloseEditor()};
+$('#editor').addEventListener('input',markDirty);$('#editor').addEventListener('change',markDirty);
+$('#editor').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const items=[...$('#editor').querySelectorAll('button:not([disabled]),input:not([disabled]):not([type="hidden"]),textarea:not([disabled]),select:not([disabled]),a[href]')].filter(el=>el.offsetParent!==null);if(!items.length)return;const first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
+$('#project-list').onclick=async e=>{
+ const moveId=e.target.dataset.moveProject;
+ if(moveId){
+  const button=e.target;button.disabled=true;
+  try{await api('/api/admin/projects/'+encodeURIComponent(moveId)+'/move',{method:'POST',body:JSON.stringify({direction:e.target.dataset.moveDirection})});await refresh()}
+  catch(x){toast(x.message,'error')}
+  finally{button.disabled=false}
+  return;
+ }
+ const id=e.target.dataset.edit||e.target.dataset.delete;if(!id)return;
+ const p=projects.find(x=>x.id===id);
+ if(e.target.dataset.edit){edit(p);return}
+ const answer=await uiDialog({title:'Удалить проект?',description:`Проект «${p.title}» будет удалён без возможности отмены.`,confirm:'Удалить',danger:true});
+ if(!answer)return;
+ try{await api('/api/admin/projects/'+encodeURIComponent(id),{method:'DELETE'});if(heroProjectId===id)heroProjectId='';await refresh()}catch(x){status(x.message)}
+};
+function parseGitHubUrl(value){const raw=(value||'').trim();if(!raw)return {owner:'',repo:''};let url;try{url=new URL(raw)}catch{throw Error('Укажи полную ссылку на GitHub-репозиторий. Например: https://github.com/owner/repository')}const parts=url.pathname.split('/').filter(Boolean);if(url.protocol!=='https:'||url.hostname.toLowerCase()!=='github.com'||url.username||url.password||url.port||url.search||url.hash||parts.length!==2||! /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(parts[0])||! /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(parts[1])||parts[1].endsWith('.git'))throw Error('Нужна полная ссылка вида https://github.com/owner/repository');return {owner:parts[0],repo:parts[1]};}
+function collectProject(){const downloads=getDownloads().filter(x=>x.file||x.name||x.version);const old=editingProject||projects.find(x=>x.id===editing)||{};const github=parseGitHubUrl($('#github-url').value);const oldReadme=old.readme||{};const readmeRu=$('#readme-ru').value,readmeEn=$('#readme-en').value;const previousRu=oldReadme.markdown_ru??oldReadme.markdown??'';const previousEn=oldReadme.markdown_en??oldReadme.markdown??'';const readmeChanged=readmeRu!==previousRu||readmeEn!==previousEn;return {...old,id:$('#id').value.trim(),title:$('#title').value.trim(),kind:$('#kind').value,rank:Number($('#rank').value||0),category_rank:old.kind===$('#kind').value?old.category_rank:undefined,featured:$('#featured').checked,legacy:$('#legacy').checked,owner:github.owner,repo:github.repo,cover:$('#cover').value.trim(),gallery:$('#gallery').value.split('\n').map(x=>x.trim()).filter(Boolean),credits:$('#credits').value,credits_en:$('#credits-en').value,developers:[],participants,downloads,published:$('#published').checked,ru:{...(old.ru||{}),type:$('#type').value,short:$('#ru-short').value,body:$('#ru-body').value,facts:old.ru?.facts||[]},en:{...(old.en||{}),type:$('#type').value,short:$('#en-short').value,body:$('#en-body').value,facts:old.en?.facts||[]},readme:{...oldReadme,markdown_ru:readmeRu,markdown_en:readmeEn,...(readmeChanged?{source:'manual',status:'manual',last_error:null}:{})}}}
+$('#editor').onsubmit=async e=>{e.preventDefault();if(!editorReady||editorSaving)return;if(uploadsInProgress>0){status('Дождись завершения загрузки файлов.');toast('Дождись завершения загрузки файлов.','warn');return}const wasEditing=!!editing;editorSaving=true;updateEditorControls();status('Сохраняю…');try{const p=collectProject();await api(editing?'/api/admin/projects/'+editing:'/api/admin/projects',{method:editing?'PUT':'POST',body:JSON.stringify(p)});editorDirty=false;closeEditor();await refresh();toast(wasEditing?'Проект сохранён.':'Проект создан.')}catch(x){status(x.message)}finally{editorSaving=false;updateEditorControls()}};
+$('#preview-project').onclick=()=>{try{const p=collectProject();if(!p.id||!p.title)throw Error('Заполни ID и название проекта перед предпросмотром.');const form=document.createElement('form');form.method='POST';form.action='/admin/project-preview';form.target='_blank';form.hidden=true;for(const [name,value] of [['csrf',csrf],['project',JSON.stringify(p)]]){const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;form.append(input)}document.body.append(form);form.submit();form.remove()}catch(e){status(e.message)}};
+$('#upload').onchange=async()=>{const files=[...$('#upload').files];if(!files.length)return;if(uploadsInProgress>0){$('#upload').value='';notify('Дождись завершения текущей загрузки.','warn');return}$('#upload-file-name').textContent=files.map(f=>f.name).join(', ');const box=$('#upload-status');box.hidden=false;box.innerHTML='<div class="upload-summary"><span data-role="summary">Подготовка к загрузке…</span><span data-role="percent">0%</span></div><div class="progress progress-lg"><div class="progress-bar" data-role="overall"></div></div><ul class="upload-queue" data-role="queue"></ul>';if(box.scrollIntoView)box.scrollIntoView({block:'nearest',behavior:'smooth'});const queue=box.querySelector('[data-role="queue"]'),overall=box.querySelector('[data-role="overall"]'),summary=box.querySelector('[data-role="summary"]'),percent=box.querySelector('[data-role="percent"]');const rows=files.map(file=>{const li=document.createElement('li');li.className='upload-item';li.innerHTML='<div class="upload-item-head"><span class="upload-item-name"></span><span class="upload-item-status">В очереди</span></div><div class="progress"><div class="progress-bar"></div></div>';li.querySelector('.upload-item-name').textContent=file.name;queue.append(li);return {li,bar:li.querySelector('.progress-bar'),status:li.querySelector('.upload-item-status')}});const totalBytes=files.reduce((sum,f)=>sum+f.size,0)||1;let completedBytes=0;const failed=[];uploadsInProgress++;updateEditorControls();markDirty();for(let i=0;i<files.length;i++){const file=files[i],row=rows[i];row.li.classList.add('is-active');row.status.textContent='Загрузка… 0%';summary.textContent=`Загрузка ${i+1} из ${files.length} · ${file.name}`;try{const data=await uploadFile(file,(loaded,total)=>{const ratio=total?Math.min(1,loaded/total):0;const pct=Math.round(ratio*100);row.bar.style.width=pct+'%';row.status.textContent=`Загрузка… ${pct}%`;const overallPct=Math.min(100,Math.round((completedBytes+ratio*file.size)/totalBytes*100));overall.style.width=overallPct+'%';percent.textContent=overallPct+'%'});completedBytes+=file.size;row.bar.style.width='100%';row.li.classList.remove('is-active');row.li.classList.add('is-done');row.status.textContent='Готово · '+formatBytes(file.size);if(/\.(png|jpe?g|webp|gif)$/i.test(file.name)){const current=$('#gallery').value.trim();$('#gallery').value=(current?current+'\n':'')+data.url;if(!$('#cover').value){$('#cover').value=data.url;renderCoverPreview(data.url)}}else{const items=getDownloads();items.push({version:'',name:file.name,platform:'',size:(file.size/1048576).toFixed(2)+' MB',date:new Date().toISOString().slice(0,10),file:data.url,notes_ru:'',notes_en:''});renderDownloads(items)}}catch(e){row.li.classList.remove('is-active');row.li.classList.add('is-error');row.status.textContent=e.message;failed.push(file.name)}const overallPct=Math.min(100,Math.round(completedBytes/totalBytes*100));overall.style.width=overallPct+'%';percent.textContent=overallPct+'%'}uploadsInProgress--;updateEditorControls();if(failed.length){summary.textContent=`Загрузка завершена с ошибками: ${failed.length} из ${files.length}`;notify('Не удалось загрузить: '+failed.join(', '),'error')}else{summary.textContent=`Загружено файлов: ${files.length}`;notify('Файлы загружены. Нажми «Сохранить», чтобы применить изменения.')}$('#upload').value='';markDirty()};
+$('#backup').onclick=async()=>{try{const r=await fetch('/api/admin/backup',{credentials:'same-origin',headers:{'X-CSRF-Token':csrf}});if(!r.ok)throw Error('Не удалось создать резервную копию');const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='stakanyash-cms-backup.zip';a.click();URL.revokeObjectURL(url);}catch(e){status(e.message,'maintenance-status')}};
+$('#restore-trigger').onclick=()=>$('#restore-file').click();
+$('#restore-file').onchange=()=>{const f=$('#restore-file').files[0];if(!f)return;$('#restore-panel').classList.remove('hidden');$('#restore-confirm').value='';status('Выбран архив: '+f.name,'maintenance-status');};
+$('#restore-cancel').onclick=()=>{$('#restore-panel').classList.add('hidden');$('#restore-file').value='';};
+$('#restore-submit').onclick=async()=>{const f=$('#restore-file').files[0];if(!f)return status('Сначала выбери ZIP-архив','maintenance-status');if($('#restore-confirm').value!=='RESTORE')return status('Введи RESTORE для подтверждения','maintenance-status');const form=new FormData();form.append('file',f);form.append('confirmation','RESTORE');try{const r=await fetch('/api/admin/restore',{method:'POST',body:form,credentials:'same-origin',headers:{'X-CSRF-Token':csrf}});const d=await r.json();if(!r.ok)throw Error(d.detail||'Ошибка восстановления');status(d.message,'maintenance-status');$('#restore-panel').classList.add('hidden');window.location.reload();}catch(e){status(e.message,'maintenance-status');}};
+$('#add-download').onclick=()=>{const items=getDownloads();items.push({version:'',name:'',platform:'',size:'',date:new Date().toISOString().slice(0,10),file:'',notes_ru:'',notes_en:''});renderDownloads(items);markDirty();};
+$('#downloads-list').onclick=e=>{const i=e.target.dataset.removeDownload;if(i===undefined)return;const items=getDownloads();items.splice(Number(i),1);renderDownloads(items);markDirty();};
+$('#sync').onclick=async()=>{if(!editing){status('Сначала сохрани проект, затем синхронизируй README.');return}try{status('Загружаю README из GitHub…');const d=await api('/api/admin/projects/'+editing+'/sync-readme',{method:'POST'});const readme=d.readme||{};if(editingProject)editingProject={...editingProject,readme};val('readme-en',readme.markdown_en??readme.markdown??'');renderReadmeMeta(readme);editorDirty=true;status('README из GitHub загружен в поле English. Русская версия не изменена. Проверь текст и нажми «Сохранить».')}catch(x){status(x.message)}};
+$('#add-participant').onclick=()=>{const name=$('#participant-name').value.trim().replace(/^@/,''),contribution=$('#participant-contribution').value.trim();if(!name){$('#participant-name').focus();return;}const contribution_en=$('#participant-contribution-en').value.trim();const item={name,contribution,contribution_en};if(editingParticipantIndex===null)participants.push(item);else participants[editingParticipantIndex]=item;resetParticipantEditor();renderPeople();markDirty();};
+$('#cancel-participant-edit').onclick=resetParticipantEditor;
+['participant-name','participant-contribution','participant-contribution-en'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#add-participant').click()}}));
+$('#participant-list').onclick=e=>{const editIndex=e.target.dataset.participantEdit;const removeIndex=e.target.dataset.participantRemove;if(editIndex!==undefined){editingParticipantIndex=Number(editIndex);const item=participants[editingParticipantIndex];$('#participant-name').value=item.name||'';$('#participant-contribution').value=item.contribution||'';$('#participant-contribution-en').value=item.contribution_en||'';$('#add-participant').textContent='Сохранить участника';$('#cancel-participant-edit').classList.remove('hidden');$('#participant-name').focus();return;}if(removeIndex!==undefined){const i=Number(removeIndex);participants.splice(i,1);if(editingParticipantIndex===i)resetParticipantEditor();else if(editingParticipantIndex!==null&&editingParticipantIndex>i)editingParticipantIndex--;renderPeople();markDirty();}};
+$('#save-settings').onclick=async()=>{try{await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({maintenance_message:$('#maintenance-message').value})});status('Текст заглушки сохранён.','maintenance-status')}catch(e){status(e.message,'maintenance-status')}};
+$('#save-hero').onclick=async()=>{const btn=$('#save-hero'),value=$('#hero-project').value;btn.disabled=true;status('Сохраняю выбор…','hero-status');try{const d=await api('/api/admin/settings',{method:'PUT',body:JSON.stringify({hero_project_id:value})});heroProjectId=d.hero_project_id??value;renderHeroSelect(heroProjectId);status(value?'Проект выбран для Hero-блока.':'Hero-блок снова показывает заглушку.','hero-status');toast('Настройка главной сохранена.')}catch(e){status(e.message,'hero-status');toast(e.message,'error')}finally{btn.disabled=false}};
+function updateUnusedSelection(){const boxes=[...document.querySelectorAll('[data-unused-file]')];const checked=boxes.filter(box=>box.checked);const all=$('#unused-all');if(all){all.checked=boxes.length>0&&checked.length===boxes.length;all.indeterminate=checked.length>0&&checked.length<boxes.length;all.disabled=boxes.length===0}const btn=$('#delete-unused');if(!btn)return;btn.disabled=checked.length===0||unusedScanning;btn.textContent=checked.length?`Удалить выбранные (${checked.length})`:'Удалить выбранные'}
+function showUnusedWarnings(warnings){const box=$('#unused-warnings');const items=Array.isArray(warnings)?warnings.filter(Boolean):[];if(!items.length){box.classList.add('hidden');box.textContent='';return}box.classList.remove('hidden');box.textContent=items.join('\n')}
+function renderUnusedSummary(data){const box=$('#unused-summary');const totals=$('#unused-totals');if(!data){box.classList.add('hidden');totals.textContent='';return}box.classList.remove('hidden');totals.textContent=data.total_count?`Найдено: ${data.total_count} · ${formatBytes(data.total_size)}`:'Неиспользуемых файлов не найдено.'}
+function renderUnusedList(files){const list=$('#unused-list');if(!files.length){list.innerHTML='<p class="muted">Неиспользуемых файлов не найдено.</p>';updateUnusedSelection();return}list.innerHTML=files.map(f=>`<label class="unused-row"><input type="checkbox" class="check-auto" data-unused-file="${esc(f.filename)}"><span class="unused-name">${esc(f.filename)}</span><span class="unused-size">${esc(formatBytes(f.size))}</span><span class="unused-date">${esc(f.modified_at?formatDate(f.modified_at):'—')}</span></label>`).join('');list.querySelectorAll('[data-unused-file]').forEach(box=>box.addEventListener('change',updateUnusedSelection));$('#unused-all').checked=false;$('#unused-all').indeterminate=false;updateUnusedSelection()}
+function renderUnusedResults(results){const host=$('#unused-results');const labels={deleted:'удалён',used:'пропущен: используется',missing:'не найден',unsafe:'небезопасный путь',error:'ошибка'};const classes={deleted:'is-deleted',used:'is-used',missing:'is-missing',unsafe:'is-unsafe',error:'is-error'};if(!results.length){host.innerHTML='';return}host.innerHTML='<h3>Результат удаления</h3>'+results.map(r=>{const status=Object.prototype.hasOwnProperty.call(labels,r.status)?r.status:'error';return `<div class="unused-result ${classes[status]}"><strong>${esc(r.filename)}</strong><span>${esc(labels[status])}${r.status==='deleted'&&r.size?` · ${esc(formatBytes(r.size))}`:''}${r.status!=='deleted'&&r.message?' · '+esc(r.message):''}</span></div>`}).join('')}
+async function scanUnusedUploads(keepResults=false){if(unusedScanning)return;unusedScanning=true;const btn=$('#scan-uploads');btn.disabled=true;btn.textContent='Сканирую…';$('#delete-unused').disabled=true;if(!keepResults){$('#unused-results').innerHTML='';showUnusedWarnings([])}status('Сканирую каталог загрузок…','unused-status');try{const d=await api('/api/admin/uploads/unused');unusedFiles=Array.isArray(d.files)?d.files:[];renderUnusedSummary(d);renderUnusedList(unusedFiles);showUnusedWarnings(d.warnings);status(`Сканирование завершено. Неиспользуемых файлов: ${d.total_count||0}.`,'unused-status')}catch(e){unusedFiles=[];renderUnusedSummary(null);showUnusedWarnings([]);$('#unused-list').innerHTML='<p class="muted">Сканирование не выполнено.</p>';updateUnusedSelection();status(e.message,'unused-status');toast(e.message,'error')}finally{unusedScanning=false;btn.disabled=false;btn.textContent='Сканировать загрузки';updateUnusedSelection()}}
+$('#scan-uploads').onclick=()=>scanUnusedUploads();
+$('#unused-all').onchange=()=>{const checked=$('#unused-all').checked;document.querySelectorAll('[data-unused-file]').forEach(box=>box.checked=checked);updateUnusedSelection()};
+$('#delete-unused').onclick=async()=>{if(unusedScanning)return;const names=[...document.querySelectorAll('[data-unused-file]:checked')].map(box=>box.dataset.unusedFile);if(!names.length){status('Выбери хотя бы один файл.','unused-status');return}const chosen=unusedFiles.filter(f=>names.includes(f.filename));const total=chosen.reduce((sum,f)=>sum+Number(f.size||0),0);const answer=await uiDialog({title:'Удалить неиспользуемые файлы?',description:`Выбрано файлов: ${names.length} (${formatBytes(total)}). Перед удалением сервер повторно проверит каждый файл. Для подтверждения введи DELETE.`,fields:[{name:'confirmation',label:'Подтверждение: введи DELETE',required:true}],confirm:'Удалить',danger:true});if(!answer)return;if(String(answer.confirmation||'').trim()!=='DELETE'){status('Удаление отменено: подтверждение не совпадает.','unused-status');return}const btn=$('#delete-unused');btn.disabled=true;btn.textContent='Удаляю…';status('Удаляю выбранные файлы…','unused-status');try{const d=await api('/api/admin/uploads/delete',{method:'POST',body:JSON.stringify({filenames:names,confirmation:'DELETE'})});renderUnusedResults(d.results||[]);await scanUnusedUploads(true);status(`Удалено файлов: ${d.deleted_count||0}. Освобождено: ${formatBytes(d.freed_bytes||0)}.`,'unused-status');toast('Очистка загрузок выполнена.')}catch(e){status(e.message,'unused-status');toast(e.message,'error')}finally{updateUnusedSelection()}};
+let pendingMaintenanceState=null;
+function closePasswordModal(){pendingMaintenanceState=null;$('#password-modal').classList.add('hidden');$('#maintenance-password').value='';$('#password-modal-error').textContent='';$('#maintenance-toggle').focus();}
+function openPasswordModal(next){pendingMaintenanceState=next;$('#password-modal-title').textContent=next?'Включить режим обслуживания?':'Выключить режим обслуживания?';$('#password-modal-description').textContent=next?'Публичный сайт станет недоступен и посетители увидят заглушку. Для подтверждения введи пароль администратора.':'Публичный сайт снова станет доступен. Для подтверждения введи пароль администратора.';$('#password-modal').classList.remove('hidden');$('#maintenance-password').value='';$('#password-modal-error').textContent='';requestAnimationFrame(()=>$('#maintenance-password').focus());}
+$('#maintenance-toggle').onclick=()=>openPasswordModal(!maintenanceEnabled);
+$('#password-modal-cancel').onclick=closePasswordModal;
+$('#password-modal').onclick=e=>{if(e.target===$('#password-modal'))closePasswordModal()};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#ui-modal').classList.contains('hidden'))closeUiModal(null);else if(!$('#password-modal').classList.contains('hidden'))closePasswordModal();else if(!$('#editor').classList.contains('hidden'))requestCloseEditor()});
+$('#password-modal-form').onsubmit=async e=>{e.preventDefault();if(pendingMaintenanceState===null)return;const next=pendingMaintenanceState,password=$('#maintenance-password').value;const submit=$('#password-modal-submit');submit.disabled=true;submit.textContent='Проверка…';$('#password-modal-error').textContent='';try{const d=await api('/api/admin/maintenance',{method:'POST',body:JSON.stringify({enabled:next,password})});maintenanceEnabled=d.maintenance_enabled;$('#maintenance-toggle').textContent=maintenanceEnabled?'Выключить режим обслуживания':'Включить режим обслуживания';status(maintenanceEnabled?'Режим обслуживания включён.':'Сайт снова доступен.','maintenance-status');closePasswordModal()}catch(e){$('#password-modal-error').textContent=e.message;$('#maintenance-password').select()}finally{submit.disabled=false;submit.textContent='Подтвердить'}};
+$('#add-category').onclick=async()=>{try{await api('/api/admin/categories',{method:'POST',body:JSON.stringify({tag:$('#cat-tag').value,name_ru:$('#cat-ru').value,name_en:$('#cat-en').value,sort_order:Number($('#cat-order').value||100)})});$('#cat-tag').value=$('#cat-ru').value=$('#cat-en').value='';await loadSettings();status('Категория добавлена.','category-status')}catch(e){status(e.message,'category-status')}};
+$('#category-list').onclick=async e=>{
+ const moveTag=e.target.dataset.categoryMove;
+ if(moveTag){
+  const button=e.target;button.disabled=true;
+  try{await api('/api/admin/categories/'+encodeURIComponent(moveTag)+'/move',{method:'POST',body:JSON.stringify({direction:e.target.dataset.moveDirection})});await loadSettings();status('Порядок категорий сохранён.','category-status')}
+  catch(x){status(x.message,'category-status')}
+  finally{button.disabled=false}
+  return;
+ }
+ const del=e.target.dataset.categoryDelete,editTag=e.target.dataset.categoryEdit;
+ if(del){const answer=await uiDialog({title:'Удалить категорию?',description:`Категория «${del}» будет удалена. Если она используется проектом, сервер не позволит удалить её.`,confirm:'Удалить',danger:true});if(!answer)return;try{await api('/api/admin/categories/'+encodeURIComponent(del),{method:'DELETE'});await loadSettings();status('Категория удалена.','category-status')}catch(x){status(x.message,'category-status')}}
+ else if(editTag){const c=categories.find(x=>x.tag===editTag);const answer=await uiDialog({title:'Редактировать категорию',description:`Внутренний тег: ${c.tag}`,fields:[{name:'name_ru',label:'Название RU',value:c.name_ru,required:true},{name:'name_en',label:'Название EN',value:c.name_en,required:true},{name:'sort_order',label:'Порядок',value:c.sort_order,type:'number',required:true}],confirm:'Сохранить'});if(!answer)return;try{await api('/api/admin/categories/'+encodeURIComponent(editTag),{method:'PUT',body:JSON.stringify({name_ru:answer.name_ru,name_en:answer.name_en,sort_order:Number(answer.sort_order||100)})});await loadSettings();status('Категория обновлена.','category-status')}catch(x){status(x.message,'category-status')}}
+};
+(async()=>{try{const d=await fetch('/api/admin/session' ,{credentials:'same-origin'}).then(r=>r.json());if(d.authenticated){csrf=d.csrf;show(true);await refresh();await loadSettings()}else show(false)}catch{show(false)}})();
+</script></body></html>

@@ -1,0 +1,38 @@
+# Runtime data and secrets
+.env
+.env.*
+!.env.example
+cms/.env
+cms/data/
+cms/**/*.sqlite3
+cms/**/*.sqlite3-*
+cms/**/uploads/
+cms/**/backups/
+cms/**/*.pre-restore-*
+cms/**/*.restore-state.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / tooling
+node_modules/
+dist/
+build/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local archives and logs
+*.zip
+*.tar.gz
+*.log

@@ -1,0 +1,24 @@
+  cms:
+    build: ./cms
+    container_name: stakanyash-cms
+    restart: unless-stopped
+    env_file:
+      - ./cms/.env
+    environment:
+      CMS_DB: /data/cms.sqlite3
+      CMS_UPLOAD_DIR: /data/uploads
+      CMS_SITE_DIR: /www
+    volumes:
+      - ./cms/data:/data
+      - ./www:/www:ro
+    expose:
+      - "8000"
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
