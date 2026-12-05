@@ -16,11 +16,12 @@ stakanyash.ru {
     @en_gamedev path /en/gamedev
     redir @en_gamedev /en/projects#games 301
 
-    @cms path /admin /admin/* /api/* /sitemap.xml /project /en/project
+    @cms path / /en /en/ /projects /en/projects /publications /en/publications /publication /en/publication /links /en/links /gamedev /admin /admin/* /api/* /sitemap.xml /project /en/project
     reverse_proxy @cms cms:8000
 
-    # Static-site security headers. The CMS sets its own nonce-based CSP.
-    @static not path /admin /admin/* /api/* /sitemap.xml /project /en/project
+    # Static assets only. Public HTML pages are generated and served by the CMS
+    # so the published layout is present before the first paint.
+    @static not path / /en /en/ /projects /en/projects /publications /en/publications /publication /en/publication /links /en/links /gamedev /admin /admin/* /api/* /sitemap.xml /project /en/project
     header @static {
         X-Content-Type-Options "nosniff"
         X-Frame-Options "DENY"
@@ -35,19 +36,7 @@ stakanyash.ru {
     root * /srv
     encode zstd gzip
 
-    # Clean public URLs are served from the existing .html files.
-    @en path /en /en/
-    rewrite @en /index.html
-    @en_projects path /en/projects
-    rewrite @en_projects /projects.html
-    @en_links path /en/links
-    rewrite @en_links /links.html
-    @ru_projects path /projects
-    rewrite @ru_projects /projects.html
-    @ru_links path /links
-    rewrite @ru_links /links.html
-    @ru_gamedev path /gamedev
-    rewrite @ru_gamedev /gamedev.html
-
+    # HTML routes are handled by the CMS (see @cms above). Static assets and
+    # legacy redirects stay here.
     file_server
 }

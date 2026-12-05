@@ -1,16 +1,8 @@
-/* Loads database-backed project data when CMS is available; keeps static data as an offline fallback. */
-(async () => {
+/* Loads the public SPA entry. All route data is fetched by app.js. */
+(() => {
   const current = document.currentScript;
-  const appUrl = new URL('app.js?v=20261129-stages256-2', current.src).href;
-  try {
-    const response = await fetch('/api/projects', { cache: 'no-store' });
-    if (response.ok) {
-      const projects = await response.json();
-      if (Array.isArray(projects)) window.WORKS = projects;
-    }
-  } catch (error) {
-    console.info('CMS API unavailable; using bundled project catalogue.', error);
-  }
+  const base = current && current.src ? current.src : `${location.origin}/scripts/bootstrap.js`;
+  const appUrl = new URL('app.js?v=20261204-header1-publications1', base).href;
   if (document.body.dataset.page === 'project' && !document.body.dataset.project) {
     document.body.dataset.project = new URLSearchParams(location.search).get('id') || '';
   }

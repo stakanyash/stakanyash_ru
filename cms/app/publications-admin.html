@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/assets/favicon.ico">
+  <title>Публикации - CMS stakanyash</title>
+  <link rel="stylesheet" href="/admin/publications.css">
+</head>
+<body>
+<main class="shell" id="admin-shell">
+  <header class="top">
+    <div class="brand">stakanyash <span class="muted">/ CMS · ПУБЛИКАЦИИ</span></div>
+    <div class="top-actions">
+      <a class="top-link" href="/admin">Проекты</a>
+      <button type="button" id="logout" class="secondary hidden">Выйти</button>
+    </div>
+  </header>
+
+  <section id="login" class="panel login">
+    <p class="tag">ЗАЩИЩЁННАЯ АДМИНИСТРАЦИЯ</p>
+    <h1>Вход</h1>
+    <p class="muted">Введи пароль администратора.</p>
+    <form id="login-form">
+      <label>Пароль<input id="password" type="password" autocomplete="current-password" required></label>
+      <div class="actions"><button type="submit">Войти</button></div>
+    </form>
+    <div id="login-status" class="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="page-head">
+      <div>
+        <p class="tag">КОНТЕНТ САЙТА</p>
+        <h1>Публикации</h1>
+        <p class="muted">Заметки, новости и обновления. Черновики не видны на публичном сайте.</p>
+      </div>
+      <button type="button" id="new-publication">Добавить публикацию</button>
+    </div>
+
+    <nav class="tabs" aria-label="Разделы управления публикациями">
+      <button type="button" class="tab is-active" data-tab="posts">Публикации</button>
+      <button type="button" class="tab" data-tab="taxonomy">Категории и теги</button>
+    </nav>
+
+    <section id="posts-panel" class="tab-panel">
+      <div class="panel filters">
+        <label>Статус<select id="filter-status"><option value="">Все</option><option value="draft">Черновики</option><option value="published">Опубликованные</option></select></label>
+        <label>Категория<select id="filter-category"><option value="">Все</option></select></label>
+        <label>Тег<select id="filter-tag"><option value="">Все</option></select></label>
+        <label class="grow">Поиск<input id="filter-search" type="search" placeholder="Поиск по заголовку"></label>
+        <button type="button" class="secondary" id="filter-reset">Сбросить</button>
+      </div>
+      <div id="publication-list" class="publication-list"></div>
+      <div id="posts-status" class="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <section id="taxonomy-panel" class="tab-panel hidden">
+      <div class="taxonomy-grid">
+        <section class="panel">
+          <h2>Категории</h2>
+          <p class="muted">Категория определяет тип публикации. Системные категории «Обновление» и «Разное» нельзя удалить.</p>
+          <div id="category-list" class="taxonomy-list"></div>
+          <form id="category-add-form" class="taxonomy-add">
+            <input id="category-name-ru" placeholder="Название RU" required>
+            <input id="category-name-en" placeholder="Name EN">
+            <button type="submit">Добавить категорию</button>
+          </form>
+          <div id="category-status" class="status" role="status" aria-live="polite"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Теги</h2>
+          <p class="muted">Теги обозначают тематику. Дубликаты с учётом регистра и пробелов не создаются.</p>
+          <div id="tag-list" class="taxonomy-list"></div>
+          <form id="tag-add-form" class="taxonomy-add">
+            <input id="tag-name-ru" placeholder="Название RU" required>
+            <input id="tag-name-en" placeholder="Name EN">
+            <button type="submit">Добавить тег</button>
+          </form>
+          <div id="tag-status" class="status" role="status" aria-live="polite"></div>
+        </section>
+      </div>
+    </section>
+  </section>
+</main>
+
+<section id="pub-editor" class="editor-workspace hidden" aria-label="Редактор публикации">
+  <form id="pub-form" class="editor-form">
+    <header class="editor-head">
+      <div class="editor-head-main">
+        <button type="button" class="editor-back" id="pub-close" aria-label="Закрыть редактор и вернуться к публикациям" title="К публикациям">
+          <span aria-hidden="true">←</span>
+        </button>
+        <div class="editor-heading">
+          <p class="editor-eyebrow">Публикация</p>
+          <div class="editor-title-line">
+            <h2 id="pub-editor-title">Новая публикация</h2>
+            <span id="pub-save-state" class="save-state" data-state="saved" role="status" aria-live="polite">
+              <span class="save-dot" aria-hidden="true"></span>
+              <span data-save-label>Сохранено</span>
+            </span>
+          </div>
+          <p class="editor-subtitle" id="pub-editor-subtitle">Новый черновик</p>
+        </div>
+      </div>
+      <div class="editor-head-actions">
+        <button type="button" class="secondary params-toggle" id="pub-params-toggle" aria-expanded="false" aria-controls="pub-params">
+          <span class="params-toggle-icon" aria-hidden="true">☰</span>
+          <span>Параметры публикации</span>
+          <span class="params-badge" id="pub-params-badge">Черновик</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="editor-main" id="pub-main">
+      <section class="editor-canvas" aria-label="Рабочая область редактора">
+        <div class="editor-toolbar">
+          <div class="lang-switch" role="group" aria-label="Язык публикации">
+            <button type="button" class="lang-tab is-active" data-lang="ru" aria-pressed="true">
+              <span class="lang-code">RU</span><span class="lang-name">Русский</span>
+            </button>
+            <button type="button" class="lang-tab" data-lang="en" aria-pressed="false">
+              <span class="lang-code">EN</span><span class="lang-name">English</span>
+            </button>
+          </div>
+
+          <div class="mode-switch" role="group" aria-label="Режим редактора">
+            <button type="button" class="mode-button is-active" data-editor-mode="edit" aria-pressed="true">
+              <span aria-hidden="true">✎</span> Редактор
+            </button>
+            <button type="button" class="mode-button" data-editor-mode="preview" aria-pressed="false">
+              <span aria-hidden="true">◉</span> Предпросмотр
+            </button>
+          </div>
+
+          <div class="editor-toolbar-meta">
+            <span id="pub-stats" class="editor-stats">0 слов · 0 символов</span>
+            <span class="markdown-badge">Markdown</span>
+          </div>
+        </div>
+
+        <div class="editor-scroll" id="pub-editor-scroll">
+          <div class="doc-wrap">
+            <section class="lang-panel" data-lang-panel="ru">
+              <div class="doc-edit" data-edit-only>
+                <label class="visually-hidden" for="pub-title-ru">Заголовок публикации на русском</label>
+                <input id="pub-title-ru" class="doc-title" placeholder="Заголовок публикации" autocomplete="off" data-lang-title="ru">
+                <label class="doc-summary-field" for="pub-summary-ru">
+                  <span class="doc-field-label">Краткое описание <span class="doc-field-hint">необязательно · для карточек и SEO</span></span>
+                  <textarea id="pub-summary-ru" class="doc-summary" rows="2" placeholder="Коротко о чём публикация" data-lang-summary="ru"></textarea>
+                </label>
+                <div class="content-shell">
+                  <label class="visually-hidden" for="pub-content-ru">Содержимое публикации на русском, Markdown</label>
+                  <textarea id="pub-content-ru" class="markdown-editor" placeholder="Начните писать. Поддерживается Markdown: заголовки, списки, ссылки, цитаты, таблицы и изображения." spellcheck="true"></textarea>
+                </div>
+              </div>
+
+              <article class="preview-document hidden" data-preview-document="ru" aria-label="Предпросмотр публикации на русском">
+                <p class="preview-kicker">Предпросмотр · Русский</p>
+                <h1 class="preview-title" data-preview-title="ru">Без названия</h1>
+                <p class="preview-summary" data-preview-summary="ru"></p>
+                <div class="markdown-preview preview-content" data-markdown-pane="ru"></div>
+                <span class="visually-hidden" data-preview-status="ru" role="status" aria-live="polite"></span>
+              </article>
+            </section>
+
+            <section class="lang-panel hidden" data-lang-panel="en">
+              <div class="doc-edit" data-edit-only>
+                <label class="visually-hidden" for="pub-title-en">Publication title in English</label>
+                <input id="pub-title-en" class="doc-title" placeholder="Publication title" autocomplete="off" data-lang-title="en">
+                <label class="doc-summary-field" for="pub-summary-en">
+                  <span class="doc-field-label">Summary <span class="doc-field-hint">optional · used in cards and SEO</span></span>
+                  <textarea id="pub-summary-en" class="doc-summary" rows="2" placeholder="A short description of the publication" data-lang-summary="en"></textarea>
+                </label>
+                <div class="content-shell">
+                  <label class="visually-hidden" for="pub-content-en">Publication content in English, Markdown</label>
+                  <textarea id="pub-content-en" class="markdown-editor" placeholder="Start writing. Markdown is supported: headings, lists, links, quotes, tables and images." spellcheck="true"></textarea>
+                </div>
+              </div>
+
+              <article class="preview-document hidden" data-preview-document="en" aria-label="Preview of the English publication">
+                <p class="preview-kicker">Preview · English</p>
+                <h1 class="preview-title" data-preview-title="en">Untitled</h1>
+                <p class="preview-summary" data-preview-summary="en"></p>
+                <div class="markdown-preview preview-content" data-markdown-pane="en"></div>
+                <span class="visually-hidden" data-preview-status="en" role="status" aria-live="polite"></span>
+              </article>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <aside id="pub-params" class="editor-params hidden" aria-label="Параметры публикации" aria-hidden="true">
+        <header class="params-head">
+          <div>
+            <p class="editor-eyebrow">Настройки</p>
+            <h2>Параметры публикации</h2>
+          </div>
+          <button type="button" class="params-close" id="pub-params-close" aria-label="Закрыть параметры публикации">×</button>
+        </header>
+
+        <div class="params-scroll">
+          <section class="params-section" aria-labelledby="params-placement-title">
+            <h3 id="params-placement-title">Адрес и размещение</h3>
+            <label>URL-slug
+              <span class="inline-field">
+                <input id="pub-slug" placeholder="avtomaticheski-iz-zagolovka" autocomplete="off" spellcheck="false">
+                <button type="button" class="secondary compact-button" id="pub-slug-generate">Сгенерировать</button>
+              </span>
+              <small class="field-help">Можно изменить вручную. Должен быть уникальным.</small>
+            </label>
+            <label>Категория<select id="pub-category" required></select></label>
+            <label>Проект<select id="pub-project"><option value="">Без проекта</option></select></label>
+          </section>
+
+          <section class="params-section" aria-labelledby="params-status-title">
+            <h3 id="params-status-title">Публикация</h3>
+            <label>Статус
+              <select id="pub-status-select">
+                <option value="draft">Черновик</option>
+                <option value="published">Опубликовано</option>
+              </select>
+            </label>
+            <label>Дата публикации<input id="pub-date" type="datetime-local"></label>
+            <p class="field-help">Черновик сохраняется автоматически. Публикация на сайте — только после «Опубликовать».</p>
+          </section>
+
+          <section class="params-section" aria-labelledby="params-cover-title">
+            <h3 id="params-cover-title">Обложка</h3>
+            <label>Ссылка на изображение
+              <span class="inline-field">
+                <input id="pub-cover" placeholder="/api/media/… или https://…" spellcheck="false">
+                <button type="button" class="secondary compact-button" id="pub-cover-upload">Загрузить</button>
+              </span>
+            </label>
+            <input id="pub-cover-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <div class="cover-preview hidden" id="pub-cover-preview"></div>
+          </section>
+
+          <section class="params-section" aria-labelledby="params-tags-title">
+            <h3 id="params-tags-title">Теги</h3>
+            <div id="pub-tags" class="tag-checks"></div>
+          </section>
+
+          <p class="hint">Если английская версия пустая, на сайте используется русская. Для категории «Обновление» публикация требует выбранного проекта.</p>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="editor-foot">
+      <div class="editor-foot-status">
+        <span id="pub-editor-status" class="status" data-state="saved" role="status" aria-live="polite">Все изменения сохранены.</span>
+        <span class="editor-saved-at" id="pub-saved-at"></span>
+      </div>
+      <div class="editor-actions">
+        <button type="button" class="secondary" id="pub-cancel">Закрыть</button>
+        <button type="button" class="secondary" id="pub-preview" title="Открыть сохранённую или черновую версию на сайте в новой вкладке">
+          <span aria-hidden="true">↗</span> Предпросмотр
+        </button>
+        <button type="submit" id="pub-save">Сохранить</button>
+        <button type="button" class="publish-button" id="pub-publish">Опубликовать</button>
+      </div>
+    </footer>
+  </form>
+</section>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<script src="/admin/publications.js"></script>
+</body>
+</html>
