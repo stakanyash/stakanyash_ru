@@ -1,25 +1,25 @@
 # stakanyash CMS - deployment
 
-This is the server-backed CMS. The only administrator signs in with one password at `https://stakanyash.ru/admin`. There are no user accounts, registration, roles, or user-management screens.
+This is the server-backed CMS. The only administrator signs in with one password at `https://example.com/admin`. There are no user accounts, registration, roles, or user-management screens.
 
 ## 1. Files and persistent storage
 
-Copy the `cms/` directory from this archive into `/home/nick/server/cms/`. The public website files belong in `/home/nick/server/www/` and are mounted read-only into the CMS at `/www` so the backend can read the page shells and static assets. Published visual layouts are generated into `<database directory>/generated-site` (for example `/data/generated-site`) and served by the CMS. The CMS database, generated pages and uploaded files are persisted in `/home/nick/server/cms/data/` through the Docker volume below.
+Copy the `cms/` directory from this archive into `/home/user/server/cms/`. The public website files belong in `/home/user/server/www/` and are mounted read-only into the CMS at `/www` so the backend can read the page shells and static assets. Published visual layouts are generated into `<database directory>/generated-site` (for example `/data/generated-site`) and served by the CMS. The CMS database, generated pages and uploaded files are persisted in `/home/user/server/cms/data/` through the Docker volume below.
 
 Create the persistent directory:
 
 ```bash
-mkdir -p /home/nick/server/cms/data/tmp
+mkdir -p /home/user/server/cms/data/tmp
 # The CMS container runs as UID/GID 10001; grant it access to persistent data.
-sudo chown -R 10001:10001 /home/nick/server/cms/data
-sudo chmod 700 /home/nick/server/cms/data /home/nick/server/cms/data/tmp
+sudo chown -R 10001:10001 /home/user/server/cms/data
+sudo chmod 700 /home/user/server/cms/data /home/user/server/cms/data/tmp
 ```
 
 Create the environment file:
 
 ```bash
-cp /home/nick/server/cms/.env.example /home/nick/server/cms/.env
-chmod 600 /home/nick/server/cms/.env
+cp /home/user/server/cms/.env.example /home/user/server/cms/.env
+chmod 600 /home/user/server/cms/.env
 ```
 
 Generate an Argon2id hash interactively (the plaintext password is not placed in shell history):
@@ -65,10 +65,10 @@ Do not publish port 8000 to the host. Caddy is the only public entry point.
 
 ## 3. Caddy - required routing
 
-The root domain block in `/home/nick/server/caddy/Caddyfile` must look like this. Keep all your other subdomain blocks unchanged:
+The root domain block in `/home/user/server/caddy/Caddyfile` must look like this. Keep all your other subdomain blocks unchanged:
 
 ```caddyfile
-stakanyash.ru {
+example.com {
     # Old .html addresses permanently redirect to the clean URL.
     @legacy_index path /index.html
     redir @legacy_index / 301
@@ -112,7 +112,7 @@ stakanyash.ru {
 Public HTML routes go to FastAPI so it can serve the generated page with the published layout already embedded. Static assets, `robots.txt` and the legacy `.html` redirects stay in `/srv`. Old `.html` addresses return HTTP 301 to the clean URL, preserving the query string. English pages use the `/en` prefix and the same templates/API; project content is not duplicated. If your existing Caddy block already proxies the whole site with `reverse_proxy cms:8000`, you do not need to add these path matchers.
 ## 4. Build and start
 
-Run from `/home/nick/server`:
+Run from `/home/user/server`:
 
 ```bash
 docker compose config -q
@@ -128,7 +128,7 @@ If Caddy's configuration was changed and the container is not running the update
 docker compose up -d --force-recreate caddy
 ```
 
-Open `https://stakanyash.ru/admin` (not the old local release editor). You should see a password login. After login, the project list and editor are loaded from the CMS API.
+Open `https://example.com/admin` (not the old local release editor). You should see a password login. After login, the project list and editor are loaded from the CMS API.
 
 ## 5. What the admin panel manages
 
@@ -173,8 +173,8 @@ docker compose exec cms python -c "import urllib.request; print(urllib.request.u
 Check Caddy routing:
 
 ```bash
-curl -I https://stakanyash.ru/admin
-curl -s https://stakanyash.ru/health
+curl -I https://example.com/admin
+curl -s https://example.com/health
 ```
 
 `/admin` should return the CMS HTML page (200), and `/health` should return `{"status":"ok"}` when routed through the CMS only if explicitly proxied; otherwise test health from inside the Docker network.
@@ -197,7 +197,7 @@ curl -s https://stakanyash.ru/health
 
 The admin panel supports restoring a ZIP produced by the CMS backup endpoint. Restore requires an authenticated administrator session, CSRF token, a ZIP containing `cms.sqlite3`, and typing `RESTORE`. The application validates archive paths, symlink entries, duplicate entries, manifest SHA-256 checksums, file count, compressed/uncompressed limits, SQLite integrity and required schema before replacement. It clears restored sessions before activation. Previous database and uploads are retained beside the active data; remove these snapshots manually only after confirming the restored site is healthy, and monitor disk usage. During activation, new requests receive HTTP 503; shared-data operations are serialized. A durable recovery marker is written before the swap; if the process or host stops mid-restore, startup rolls the database and uploads back to the pre-restore state before serving requests. Test restores on a separate local copy before production use.
 
-Automatic backups live in `/data/backups` by default. Each archive is built with the SQLite online backup API and then fully extracted into an isolated temporary directory and validated before it is moved into the backup directory. Check free space routinely: retention keeps at most `CMS_BACKUP_KEEP` archives and removes archives older than `CMS_BACKUP_MAX_AGE_DAYS`, but a large database and uploads still require enough room for an extra copy. To prove restore works, copy `/home/nick/server/cms/data` to a separate directory, run the CMS against that copy with a separate `CMS_DB`/`CMS_UPLOAD_DIR`, and restore the archive there before touching production.
+Automatic backups live in `/data/backups` by default. Each archive is built with the SQLite online backup API and then fully extracted into an isolated temporary directory and validated before it is moved into the backup directory. Check free space routinely: retention keeps at most `CMS_BACKUP_KEEP` archives and removes archives older than `CMS_BACKUP_MAX_AGE_DAYS`, but a large database and uploads still require enough room for an extra copy. To prove restore works, copy `/home/user/server/cms/data` to a separate directory, run the CMS against that copy with a separate `CMS_DB`/`CMS_UPLOAD_DIR`, and restore the archive there before touching production.
 
 Executable and packaged files are intentionally not antivirus-scanned by this private single-admin CMS. Extension/signature checks, upload size limits, randomized storage names, `nosniff`, and attachment disposition remain enabled. This is an explicit owner decision; uploaded files must be trusted by the administrator.
 
@@ -249,4 +249,3 @@ archive traversal/symlink rejection, the automatic backup retention helper,
 visual document validation/versioning, safe CSS/URLs, draft/public isolation,
 existing-page compatibility, SPA navigation/history/deep links and the visual
 builder in a real browser.
-
