@@ -73,10 +73,10 @@ example.com {
     @legacy_index path /index.html
     redir @legacy_index / 301
 
-    @legacy_ru path_regexp legacy_ru ^/(projects|links|project|gamedev|admin)\.html$
+    @legacy_ru path_regexp legacy_ru ^/(projects|links|project|publications|publication|gamedev|admin|tools)\.html$
     redir @legacy_ru /{re.legacy_ru.1}{?query} 301
 
-    @legacy_en path_regexp legacy_en ^/en/(projects|links|project|gamedev)\.html$
+    @legacy_en path_regexp legacy_en ^/en/(projects|links|project|publications|publication|gamedev)\.html$
     redir @legacy_en /en/{re.legacy_en.1}{?query} 301
 
     @legacy_en_index path /en/index.html
@@ -85,31 +85,43 @@ example.com {
     @en_gamedev path /en/gamedev
     redir @en_gamedev /en/projects#games 301
 
-    @cms path / /en /en/ /projects /en/projects /publications /en/publications /publication /en/publication /links /en/links /gamedev /admin /admin/* /api/* /sitemap.xml /project /en/project
-    reverse_proxy @cms cms:8000
+    # Canonical clean URLs do not use a trailing slash.
+    @trailing_slash path_regexp trailing_slash ^(/en)?(/(projects|links|publications|publication|project))/$
+    redir @trailing_slash {re.trailing_slash.1}{re.trailing_slash.2}{?query} 301
 
-    # Static assets only. Public HTML is generated and served by the CMS.
-    @static not path / /en /en/ /projects /en/projects /publications /en/publications /publication /en/publication /links /en/links /gamedev /admin /admin/* /api/* /sitemap.xml /project /en/project
-    header @static {
-        X-Content-Type-Options "nosniff"
-        X-Frame-Options "DENY"
-        Referrer-Policy "strict-origin-when-cross-origin"
-        Cross-Origin-Opener-Policy "same-origin"
-        Cross-Origin-Resource-Policy "same-origin"
-        Permissions-Policy "camera=(), microphone=(), geolocation=()"
-        Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' https://fonts.googleapis.com; script-src 'self'; connect-src 'self'; upgrade-insecure-requests"
-    }
-    header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    @tools_trailing_slash path /tools/
+    redir @tools_trailing_slash /tools 301
+
+    @tools path /tools
+    rewrite @tools /tools.html
 
     root * /srv
     encode zstd gzip
+    header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 
-    # HTML routes go through the CMS; static assets and legacy redirects stay here.
-    file_server
+    # Single HTML/CMS/API allowlist. Everything else is served as a static file.
+    @cms path_regexp cms ^/($|en/?$|admin(/.*)?$|api(/.*)?$|sitemap\.xml$|(en/)?(projects|links|publications|publication|project|gamedev)/?$)
+    handle @cms {
+        reverse_proxy cms:8000
+    }
+
+    # Static assets and standalone legacy pages (for example /tools).
+    handle {
+        header {
+            X-Content-Type-Options "nosniff"
+            X-Frame-Options "DENY"
+            Referrer-Policy "strict-origin-when-cross-origin"
+            Cross-Origin-Opener-Policy "same-origin"
+            Cross-Origin-Resource-Policy "same-origin"
+            Permissions-Policy "camera=(), microphone=(), geolocation=()"
+            Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' https://fonts.googleapis.com; script-src 'self'; connect-src 'self'; upgrade-insecure-requests"
+        }
+        file_server
+    }
 }
 ```
 
-Public HTML routes go to FastAPI so it can serve the generated page with the published layout already embedded. Static assets, `robots.txt` and the legacy `.html` redirects stay in `/srv`. Old `.html` addresses return HTTP 301 to the clean URL, preserving the query string. English pages use the `/en` prefix and the same templates/API; project content is not duplicated. If your existing Caddy block already proxies the whole site with `reverse_proxy cms:8000`, you do not need to add these path matchers.
+Public HTML routes go to FastAPI so it can serve the generated page with the published layout already embedded. Static assets, `robots.txt` and the legacy `.html` redirects stay in `/srv`. Old `.html` addresses return HTTP 301 to the clean URL, preserving the query string. Clean public URLs use no trailing slash; trailing-slash requests are redirected to the canonical URL with 301. English pages use the `/en` prefix and the same templates/API; project content is not duplicated. `/tools` remains a static standalone exception and is not proxied to the CMS. If your existing Caddy block already proxies the whole site with `reverse_proxy cms:8000`, you do not need to add these path matchers.
 ## 4. Build and start
 
 Run from `/home/user/server`:

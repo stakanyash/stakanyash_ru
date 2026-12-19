@@ -864,3 +864,77 @@ def test_release_management_cms_and_public_page(live_site, browser):
                 api.call(f'/api/admin/publications/{slug}', 'DELETE')
             except Exception:
                 pass
+
+
+@pytest.mark.e2e
+def test_routing_trailing_slashes_legacy_redirects_and_spa_not_found(live_site, browser):
+    context = browser.new_context(viewport={'width': 1280, 'height': 900})
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('console', lambda message: errors.append(f'console.{message.type}: {message.text}')
+            if message.type == 'error' else None)
+    try:
+        page.goto(live_site + '/projects/', wait_until='domcontentloaded')
+        expect(page).to_have_url(live_site + '/projects')
+        expect(page.locator('[data-visual-id="catalog.intro.title"]')).to_have_text('E2E Catalog')
+
+        page.reload(wait_until='domcontentloaded')
+        expect(page).to_have_url(live_site + '/projects')
+        expect(page.locator('[data-visual-id="catalog.intro.title"]')).to_have_text('E2E Catalog')
+
+        page.goto(live_site + '/en/projects/', wait_until='domcontentloaded')
+        expect(page).to_have_url(live_site + '/en/projects')
+        expect(page.locator('html')).to_have_attribute('lang', 'en')
+        expect(page.locator('.navlinks a[data-nav="catalog"]')).to_have_text('Projects')
+
+        page.goto(live_site + '/en/publications/', wait_until='domcontentloaded')
+        expect(page).to_have_url(live_site + '/en/publications')
+        expect(page.locator('.publication-card')).to_have_count(9)
+
+        # Legacy HTML redirects are handled by the server before the SPA loads.
+        page.goto(live_site + '/publications.html', wait_until='domcontentloaded')
+        expect(page).to_have_url(live_site + '/publications')
+        expect(page.locator('.publication-card')).to_have_count(9)
+
+        # The standalone tools page stays separate and renders the catalogue fallback.
+        page.goto(live_site + '/tools', wait_until='domcontentloaded')
+        expect(page).to_have_url(live_site + '/tools')
+        expect(page.locator('main h1')).to_have_text('Проекты')
+        assert page.evaluate("document.documentElement.dataset.spa") == '0'
+
+        page.goto(live_site + '/projects/?spa=0', wait_until='domcontentloaded')
+        expect(page).to_have_url(live_site + '/projects?spa=0')
+        expect(page.locator('[data-visual-id="catalog.intro.title"]')).to_have_text('E2E Catalog')
+        assert page.evaluate("document.documentElement.dataset.spa") == '0'
+
+        page.evaluate("localStorage.removeItem('stakanyash-spa')")
+        page.goto(live_site + '/projects', wait_until='domcontentloaded')
+        expect(page.locator('[data-visual-id="catalog.intro.title"]')).to_have_text('E2E Catalog')
+        page.evaluate(
+            "() => { const link = document.createElement('a');"
+            " link.id = 'spa-unknown-link'; link.href = '/spa-unknown-route';"
+            " link.textContent = 'Unknown'; document.body.appendChild(link); }"
+        )
+        page.click('#spa-unknown-link')
+        expect(page).to_have_url(live_site + '/spa-unknown-route')
+        expect(page.locator('#spa-main h1')).to_have_text('404')
+        expect(page.locator('#spa-main')).to_contain_text('Страница не найдена')
+        assert page.evaluate("document.body.dataset.page") == 'notfound'
+        assert page.evaluate("document.querySelector('#spa-main').classList.contains('spa-loading')") is False
+        assert page.evaluate("document.body.dataset.navigating") is None
+        assert page.evaluate("document.head.querySelector('link[rel=\"canonical\"]') === null")
+
+        page.go_back()
+        expect(page).to_have_url(live_site + '/projects')
+        expect(page.locator('[data-visual-id="catalog.intro.title"]')).to_have_text('E2E Catalog')
+        expect(page.locator('link[rel="canonical"]')).to_have_attribute(
+            'href', 'https://stakanyash.ru/projects'
+        )
+        page.go_forward()
+        expect(page).to_have_url(live_site + '/spa-unknown-route')
+        expect(page.locator('#spa-main h1')).to_have_text('404')
+        expect(page.locator('#spa-main')).to_contain_text('Страница не найдена')
+        assert errors == [], errors
+    finally:
+        context.close()
