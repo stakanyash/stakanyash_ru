@@ -1031,3 +1031,162 @@ def test_shared_ordering_utilities_preserve_release_and_project_order(live_site,
         assert errors == [], errors
     finally:
         context.close()
+
+
+@pytest.mark.e2e
+def test_project_editor_preserves_hidden_and_legacy_data(live_site, browser):
+    api = ApiClient(live_site)
+    api.login()
+    project_id = 'e2e-preserve-data'
+    try:
+        api.call(f'/api/admin/projects/{project_id}', 'DELETE')
+    except Exception:
+        pass
+
+    ru_content = {
+        'type': 'Preserve type',
+        'short': 'RU preservation short',
+        'body': 'RU preservation body',
+        'facts': [['Платформа', 'Windows']],
+    }
+    en_content = {
+        'type': 'Preserve type',
+        'short': 'EN preservation short',
+        'body': 'EN preservation body',
+        'facts': [['Platform', 'Windows']],
+    }
+    readme = {
+        'markdown': '# Shared README',
+        'markdown_ru': '# RU README',
+        'markdown_en': '# EN README',
+        'source': 'synced',
+        'status': 'synced',
+        'synced_at': '2025-01-01T00:00:00+00:00',
+    }
+    payload = project_payload(
+        project_id,
+        title='E2E Preserve Data',
+        status='legacy-status',
+        description='Legacy RU description',
+        description_en='Legacy EN description',
+        short_description='Legacy RU short',
+        short_description_en='Legacy EN short',
+        release='1.2.3',
+        custom_legacy_top='keep-top-level',
+        contributors=[{'name': 'Legacy Contributor', 'role': 'Legacy role'}],
+        participants=[{
+            'name': 'Existing Participant',
+            'contribution': 'Existing contribution',
+            'contribution_en': 'Existing contribution EN',
+        }],
+        gallery=['/assets/brand-mark.png'],
+        ru=ru_content,
+        en=en_content,
+        readme=readme,
+        downloads=[
+            {
+                'version': '1.0.0',
+                'name': 'Build 1',
+                'file': '/api/media/preserve-1.zip',
+                'url': 'https://example.invalid/preserve-1.zip',
+                'description': 'Legacy release description 1',
+                'notes': 'Legacy release notes 1',
+                'date': '2024-01-01',
+                'platform': 'Windows',
+                'size': '1 MB',
+            },
+            {
+                'version': '2.0.0',
+                'name': 'Build 2',
+                'file': '/api/media/preserve-2.zip',
+                'url': 'https://example.invalid/preserve-2.zip',
+                'description': 'Legacy release description 2',
+                'notes': 'Legacy release notes 2',
+                'date': '2025-01-01',
+                'platform': 'Linux',
+                'size': '2 MB',
+            },
+        ],
+    )
+    api.call('/api/admin/projects', 'POST', payload)
+
+    context = browser.new_context(viewport={'width': 1280, 'height': 900})
+    page = context.new_page()
+    page.on('dialog', lambda dialog: dialog.accept())
+    try:
+        page.goto(live_site + '/admin', wait_until='domcontentloaded')
+        page.fill('#password', PASSWORD)
+        page.click('#login-form button')
+        edit_button = page.locator(
+            f'#project-list [data-edit="{project_id}"]'
+        )
+        expect(edit_button).to_be_visible()
+        edit_button.click()
+
+        blocks = page.locator('#downloads-list .release-block')
+        expect(blocks).to_have_count(2)
+        page.select_option('#release-sort', 'date')
+        expect(blocks).to_have_count(2)
+        page.select_option('#release-sort', 'version')
+        expect(blocks).to_have_count(2)
+
+        first_release = blocks.filter(has_text='1.0.0').first
+        first_release.locator('[data-release-toggle]').click()
+        expect(first_release.locator('[data-release-body]')).to_be_visible()
+        first_release.locator('input[data-field="name"]').fill('Build 1 edited')
+        page.fill('#title', 'E2E Preserve Data Edited')
+        page.click('#editor-save')
+        expect(page.locator('#editor')).to_be_hidden()
+
+        stored = api.call(f'/api/admin/projects/{project_id}')
+        assert stored['title'] == 'E2E Preserve Data Edited'
+        assert stored['status'] == 'legacy-status'
+        assert stored['description'] == 'Legacy RU description'
+        assert stored['description_en'] == 'Legacy EN description'
+        assert stored['short_description'] == 'Legacy RU short'
+        assert stored['short_description_en'] == 'Legacy EN short'
+        assert stored['release'] == '1.2.3'
+        assert stored['custom_legacy_top'] == 'keep-top-level'
+        assert stored['contributors'] == [{'name': 'Legacy Contributor', 'role': 'Legacy role'}]
+        assert stored['participants'] == [{
+            'name': 'Existing Participant',
+            'contribution': 'Existing contribution',
+            'contribution_en': 'Existing contribution EN',
+        }]
+        assert stored['gallery'] == ['/assets/brand-mark.png']
+        assert stored['ru'] == ru_content
+        assert stored['en'] == en_content
+        assert stored['readme']['markdown'] == '# Shared README'
+        assert stored['readme']['markdown_ru'] == '# RU README'
+        assert stored['readme']['markdown_en'] == '# EN README'
+        assert stored['readme']['source'] == 'synced'
+        assert stored['readme']['status'] == 'synced'
+        releases = {item['version']: item for item in stored['downloads']}
+        assert releases['1.0.0']['name'] == 'Build 1 edited'
+        assert releases['1.0.0']['url'] == 'https://example.invalid/preserve-1.zip'
+        assert releases['1.0.0']['description'] == 'Legacy release description 1'
+        assert releases['1.0.0']['notes'] == 'Legacy release notes 1'
+        assert releases['2.0.0']['url'] == 'https://example.invalid/preserve-2.zip'
+        assert releases['2.0.0']['description'] == 'Legacy release description 2'
+        assert releases['2.0.0']['notes'] == 'Legacy release notes 2'
+
+        edit_button.click()
+        expect(blocks).to_have_count(2)
+        second_release = blocks.filter(has_text='2.0.0').first
+        second_release.locator('[data-release-toggle]').click()
+        second_release.locator('[data-remove-download]').click()
+        expect(blocks).to_have_count(1)
+        page.click('#editor-save')
+        expect(page.locator('#editor')).to_be_hidden()
+
+        stored = api.call(f'/api/admin/projects/{project_id}')
+        assert [item['version'] for item in stored['downloads']] == ['1.0.0']
+        assert stored['downloads'][0]['url'] == 'https://example.invalid/preserve-1.zip'
+        assert stored['downloads'][0]['description'] == 'Legacy release description 1'
+        assert stored['downloads'][0]['notes'] == 'Legacy release notes 1'
+    finally:
+        context.close()
+        try:
+            api.call(f'/api/admin/projects/{project_id}', 'DELETE')
+        except Exception:
+            pass
