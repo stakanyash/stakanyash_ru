@@ -661,16 +661,11 @@ def _release_version_tokens(text: str) -> list[tuple[int, Any]]:
 
 
 def _compare_release_versions(left: Any, right: Any) -> int:
-    """Natural version comparison with numeric components and pre-releases.
+    """Compare version cores and pre-release suffixes.
 
-    Numeric-leading versions sort before arbitrary labels; labels are still
-    ordered naturally, so existing nonstandard release names keep working.
+    Numeric-leading versions are ranked before arbitrary labels by
+    sort_project_releases before this helper is called.
     """
-    left_text, right_text = _release_version_text(left), _release_version_text(right)
-    left_rank = 0 if re.match(r'^\d', left_text) else 1
-    right_rank = 0 if re.match(r'^\d', right_text) else 1
-    if left_rank != right_rank:
-        return -1 if left_rank < right_rank else 1
     left_core, left_pre = _release_version_parts(left)
     right_core, right_pre = _release_version_parts(right)
     left_core_tokens = _release_version_tokens(left_core)

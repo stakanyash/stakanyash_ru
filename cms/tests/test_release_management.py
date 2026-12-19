@@ -147,6 +147,23 @@ def test_public_releases_sort_by_date_and_keep_stored_dates(client, admin):
     ]
 
 
+def test_public_releases_sort_by_extended_date_formats(client, admin):
+    create_project(
+        client, admin,
+        release_sort='date',
+        downloads=[
+            release('year', date='2024'),
+            release('month', date='2025-02'),
+            release('slash', date='2025/03/01'),
+            release('dot', date='31.12.2025'),
+            release('iso-time', date='2025-01-01T12:00:00+00:00'),
+        ],
+    )
+    assert [item['version'] for item in public_releases(client)] == [
+        'dot', 'slash', 'month', 'iso-time', 'year',
+    ]
+
+
 def test_manual_release_order_survives_reload_and_update(client, admin):
     create_project(
         client, admin,

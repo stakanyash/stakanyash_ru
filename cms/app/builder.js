@@ -73,9 +73,7 @@
   const $$ = selector => Array.from(document.querySelectorAll(selector));
 
   function he(value) {
-    return String(value ?? '').replace(/[&<>"']/g, character => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-    }[character]));
+    return CmsUtils.escapeHtml(value);
   }
 
   function clone(value) {
