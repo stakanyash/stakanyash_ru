@@ -2,7 +2,7 @@
 (() => {
   const current = document.currentScript;
   const base = current && current.src ? current.src : `${location.origin}/scripts/bootstrap.js`;
-  const appUrl = new URL('app.js?v=20261204-header1-publications1', base).href;
+  const appUrl = new URL('app.js?v=20261219-releases1', base).href;
   if (document.body.dataset.page === 'project' && !document.body.dataset.project) {
     document.body.dataset.project = new URLSearchParams(location.search).get('id') || '';
   }
