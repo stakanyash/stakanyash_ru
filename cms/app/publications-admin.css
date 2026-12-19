@@ -88,8 +88,6 @@ input:focus,textarea:focus,select:focus{outline:2px solid rgba(120,170,164,.55);
 .taxonomy-add input{margin:0}
 .taxonomy-add button{white-space:nowrap}
 .cover-preview img{display:block;max-width:320px;max-height:160px;border-radius:10px;border:1px solid var(--line);object-fit:cover}
-.field-label{color:var(--muted);font-size:12px;font-weight:600}
-.tags-field{display:flex;flex-direction:column;gap:6px}
 .tag-checks{display:flex;gap:6px;flex-wrap:wrap}
 .tag-check{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:999px;color:var(--text);font-size:12px;font-weight:500;cursor:pointer;background:#191e20;transition:border-color .15s ease,background .15s ease}
 .tag-check:hover{border-color:var(--line-strong);background:#202628}

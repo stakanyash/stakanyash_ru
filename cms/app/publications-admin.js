@@ -34,14 +34,12 @@
     slug: null,
     dirty: false,
     saving: false,
-    savingKind: '',
     autosaveTimer: null,
     storageTimer: null,
     lang: 'ru',
     mode: 'edit',
     paramsOpen: false,
     revision: 0,
-    lastSavedAt: '',
     langState: {ru: null, en: null},
     lastFocusedId: '',
     opened: false,
@@ -160,16 +158,6 @@
     $('#app').classList.toggle('hidden', !auth);
     $('#logout').classList.toggle('hidden', !auth);
     if (!auth) closeEditor(true, {preserveDraft: true});
-  }
-
-  function categoryName(slug) {
-    const category = categories.find(item => item.slug === slug);
-    return category ? category.name_ru : slug;
-  }
-
-  function tagName(slug) {
-    const tag = tags.find(item => item.slug === slug);
-    return tag ? tag.name_ru : slug;
   }
 
   function fillFilters() {
@@ -374,7 +362,6 @@
   }
 
   function updateSavedAt(value) {
-    editor.lastSavedAt = value || '';
     const host = $('#pub-saved-at');
     if (!host) return;
     host.textContent = value ? `Последнее сохранение: ${formatDate(value)}` : '';
@@ -708,7 +695,6 @@
     editor.slug = item ? item.slug : (draft?.slug || null);
     editor.dirty = Boolean(draft?.dirty);
     editor.saving = false;
-    editor.savingKind = '';
     editor.revision = 0;
     editor.lang = draft?.lang === 'en' ? 'en' : 'ru';
     editor.mode = draft?.mode === 'preview' ? 'preview' : 'edit';
@@ -803,7 +789,6 @@
     editor.slug = null;
     editor.dirty = false;
     editor.saving = false;
-    editor.savingKind = '';
     editor.mode = 'edit';
     editor.paramsOpen = false;
     editor.langState = {ru: null, en: null};
@@ -841,7 +826,6 @@
     const revisionAtStart = editor.revision;
     const targetSlug = editor.slug;
     editor.saving = true;
-    editor.savingKind = autosave ? 'autosave' : 'manual';
     updateBusy();
     setSaveState('saving', autosave ? 'Автосохранение черновика…' : 'Выполняется сохранение…');
     try {
@@ -883,8 +867,7 @@
       return false;
     } finally {
       editor.saving = false;
-      editor.savingKind = '';
-      updateBusy();
+        updateBusy();
     }
   }
 

@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 from conftest import auth_headers, project_payload
