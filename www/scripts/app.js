@@ -997,8 +997,63 @@
   console.warn('[spa] route failed', error);
  };
 
+ const renderNotFound = route => {
+  const languageChanged = currentLang !== route.lang;
+  if (SPA_ACTIVE && languageChanged &&
+      window.SiteVisual && typeof window.SiteVisual.resetInitial === 'function') {
+   window.SiteVisual.resetInitial(document);
+  }
+  currentPage = 'notfound';
+  currentLang = route.lang;
+  routeState = route;
+  document.body.dataset.page = currentPage;
+  if (SPA_ACTIVE) window.__CMS_VISUAL_PUBLISHED__ = null;
+  activatePublishedStylesheet(null);
+  document.documentElement.lang = currentLang;
+  const title = T('Страница не найдена - stakanyash', 'Page not found - stakanyash');
+  const description = T('Запрошенная страница не найдена.', 'The requested page was not found.');
+  document.title = title;
+  setMeta('description', description);
+  setMeta('og:title', title, true);
+  setMeta('og:description', description, true);
+  setMeta('og:type', 'website', true);
+  setMeta('og:url', location.href, true);
+  removeMeta('og:image', true);
+  const canonical = document.head.querySelector('link[rel="canonical"]');
+  if (canonical) canonical.remove();
+  if (languageChanged) refreshShellText();
+  setMainHtml(buildView(route));
+  refreshShell();
+  postRender();
+  scrollPage(0);
+  focusMain();
+ };
+
  const beginNavigation = async (route, options = {}) => {
-  if (!route || route.name === 'notfound') return false;
+  if (!route) return false;
+  if (route.name === 'notfound') {
+   const token = ++navToken;
+   if (navController) navController.abort();
+   if (SPA_ACTIVE && options.historyMode === 'push') {
+    try {
+     if (routeState) {
+      history.replaceState(
+       {...history.state, spa: true, scrollY: window.scrollY, route: routeKey(routeState)},
+       '',
+       location.href
+      );
+     }
+     history.pushState(
+      {spa: true, scrollY: 0, route: routeKey(route)},
+      '',
+      `${options.href || routeUrl(route)}${options.hash || ''}`
+     );
+    } catch (error) { /* history may be unavailable */ }
+   }
+   renderNotFound(route);
+   if (token === navToken) showNavigating(false);
+   return true;
+  }
   if (!options.initial && !options.force && routeState &&
       routeKey(route) === routeKey(routeState)) {
    if (options.historyMode === 'push') scrollPage(0);
@@ -1158,6 +1213,10 @@
       url.pathname.startsWith('/assets/') || url.pathname.startsWith('/scripts/') ||
       url.pathname.startsWith('/styles/')) return;
   if (url.searchParams.get('spa') === '0') return;
+  if (/\.html?$/i.test(url.pathname) || url.pathname === '/tools' ||
+      url.pathname === '/tools/' || url.pathname === '/gamedev' ||
+      url.pathname === '/gamedev/' || url.pathname === '/en/gamedev' ||
+      url.pathname === '/en/gamedev/') return;
   const samePath = url.pathname === location.pathname && url.search === location.search;
   if (samePath) {
    if (!url.hash) {
@@ -1167,7 +1226,16 @@
    return;
   }
   const route = parseRoute(url);
-  if (route.name === 'notfound') return;
+  if (route.name === 'notfound') {
+   if (/\.[a-z0-9]{1,8}$/i.test(url.pathname)) return;
+   event.preventDefault();
+   beginNavigation(route, {
+    historyMode: 'push',
+    href: `${url.pathname}${url.search}`,
+    hash: url.hash || '',
+   });
+   return;
+  }
   event.preventDefault();
   beginNavigation(route, {historyMode: 'push', hash: url.hash || ''});
  };

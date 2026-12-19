@@ -87,6 +87,20 @@ ALLOWED_HOSTS = [host.strip() for host in os.getenv(
 if not ALLOWED_HOSTS:
     raise RuntimeError('CMS_ALLOWED_HOSTS must contain at least one host')
 
+_PUBLIC_TRAILING_SLASH_REDIRECTS = {
+    '/projects/': '/projects',
+    '/links/': '/links',
+    '/publications/': '/publications',
+    '/publication/': '/publication',
+    '/project/': '/project',
+    '/en/projects/': '/en/projects',
+    '/en/links/': '/en/links',
+    '/en/publications/': '/en/publications',
+    '/en/publication/': '/en/publication',
+    '/en/project/': '/en/project',
+    '/tools/': '/tools',
+}
+
 def normalize_nested_fenced_code(source: str) -> str:
     """Make fenced code blocks inside Markdown lists work with Python-Markdown."""
     lines = str(source or '').splitlines()
@@ -1673,6 +1687,12 @@ async def security_and_maintenance(request: Request, call_next):
     path = request.url.path
     if RESTORE_IN_PROGRESS.is_set() and path != '/health':
         return add_security_headers(JSONResponse({'detail':'Восстановление выполняется. Повтори запрос позже.'}, status_code=503))
+    if request.method in ('GET', 'HEAD'):
+        trailing_target = _PUBLIC_TRAILING_SLASH_REDIRECTS.get(path)
+        if trailing_target:
+            query = request.url.query
+            target = f'{trailing_target}?{query}' if query else trailing_target
+            return add_security_headers(RedirectResponse(target, status_code=301))
     length = request.headers.get('content-length')
     content_type = request.headers.get('content-type','').lower()
     if request.method in ('POST', 'PUT', 'PATCH') and content_type.startswith(('application/json', 'multipart/form-data')):
@@ -5038,6 +5058,14 @@ def public_publication_page(request: Request, slug: str | None = None):
 
 @app.get('/publication.html')
 def legacy_publication(request: Request): return _legacy_redirect('/publication', request)
+
+
+@app.get('/tools')
+def public_tools(): return FileResponse(SITE_ROOT / 'tools.html')
+
+
+@app.get('/tools.html')
+def legacy_tools(request: Request): return _legacy_redirect('/tools', request)
 
 
 @app.get('/gamedev')
