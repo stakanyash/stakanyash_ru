@@ -938,3 +938,41 @@ def test_routing_trailing_slashes_legacy_redirects_and_spa_not_found(live_site, 
         assert errors == [], errors
     finally:
         context.close()
+
+
+@pytest.mark.e2e
+def test_gamedev_redirects_to_category_anchor(live_site, browser):
+    context = browser.new_context(viewport={'width': 1280, 'height': 900})
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('console', lambda message: errors.append(f'console.{message.type}: {message.text}')
+            if message.type == 'error' else None)
+    try:
+        page.goto(live_site + '/gamedev', wait_until='domcontentloaded')
+        expect(page).to_have_url(live_site + '/projects#category-game')
+        expect(page.locator('[data-visual-id="catalog.intro.title"]')).to_have_text('E2E Catalog')
+        page.reload(wait_until='domcontentloaded')
+        expect(page).to_have_url(live_site + '/projects#category-game')
+        expect(page.locator('[data-visual-id="catalog.intro.title"]')).to_have_text('E2E Catalog')
+
+        page.goto(live_site + '/projects', wait_until='domcontentloaded')
+        expect(page.locator('[data-visual-id="catalog.intro.title"]')).to_have_text('E2E Catalog')
+        page.evaluate(
+            "() => { const link = document.createElement('a');"
+            " link.id = 'gamedev-link'; link.href = '/gamedev';"
+            " link.textContent = 'Games'; document.body.appendChild(link); }"
+        )
+        page.click('#gamedev-link')
+        expect(page).to_have_url(live_site + '/projects#category-game')
+        expect(page.locator('[data-visual-id="catalog.intro.title"]')).to_have_text('E2E Catalog')
+
+        page.goto(live_site + '/en/gamedev', wait_until='domcontentloaded')
+        expect(page).to_have_url(live_site + '/en/projects#category-game')
+        expect(page.locator('html')).to_have_attribute('lang', 'en')
+        page.reload(wait_until='domcontentloaded')
+        expect(page).to_have_url(live_site + '/en/projects#category-game')
+        expect(page.locator('html')).to_have_attribute('lang', 'en')
+        assert errors == [], errors
+    finally:
+        context.close()

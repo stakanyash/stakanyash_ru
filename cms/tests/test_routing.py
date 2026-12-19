@@ -42,7 +42,7 @@ def routing_publication(client, admin):
 @pytest.mark.parametrize('path', [
     '/', '/en', '/en/', '/projects', '/links', '/publications',
     '/en/projects', '/en/links', '/en/publications', '/project',
-    '/en/project', '/gamedev', '/tools',
+    '/en/project', '/tools',
 ])
 def test_main_public_routes_are_served(client, path):
     response = client.get(path, follow_redirects=False)
@@ -149,13 +149,16 @@ def test_trailing_slash_redirects_do_not_loop(client, create_project, routing_pu
         assert response.status_code in (200, 404), (path, response.status_code)
 
 
-def test_gamedev_routes_are_unchanged(client):
-    response = client.get('/gamedev', follow_redirects=False)
-    assert response.status_code == 200
-    assert 'projects#games' in response.text
-    response = client.get('/en/gamedev', follow_redirects=False)
-    assert response.status_code == 301
-    assert response.headers['location'] == '/en/projects#games'
+def test_gamedev_routes_redirect_to_category_anchor(client):
+    for path, target in (
+        ('/gamedev', '/projects#category-game'),
+        ('/en/gamedev', '/en/projects#category-game'),
+    ):
+        response = client.get(path, follow_redirects=False)
+        assert response.status_code == 301
+        assert response.headers['location'] == target
+        followed = client.get(path, follow_redirects=True)
+        assert followed.status_code == 200
 
 
 def test_tools_remains_a_separate_static_page(client):
@@ -260,13 +263,18 @@ def test_caddy_snippet_and_deployment_document_match():
     assert 'file_server' in snippet
     assert 'redir @legacy_ru /{re.legacy_ru.1}{?query} 301' in snippet
     assert 'redir @legacy_en /en/{re.legacy_en.1}{?query} 301' in snippet
+    assert '@gamedev path /gamedev' in snippet
+    assert 'redir @gamedev /projects#category-game 301' in snippet
     assert '@en_gamedev path /en/gamedev' in snippet
-    assert 'redir @en_gamedev /en/projects#games 301' in snippet
+    assert 'redir @en_gamedev /en/projects#category-game 301' in snippet
     assert '@tools_trailing_slash path /tools/' in snippet
     assert 'redir @tools_trailing_slash /tools 301' in snippet
     assert '@tools path /tools' in snippet
     assert 'rewrite @tools /tools.html' in snippet
     assert '@tools path /tools' in docs
     assert 'rewrite @tools /tools.html' in docs
+    assert '@gamedev path /gamedev' in docs
+    assert 'redir @gamedev /projects#category-game 301' in docs
+    assert 'redir @en_gamedev /en/projects#category-game 301' in docs
     for matcher in ('legacy_ru', 'legacy_en', 'trailing_slash', 'cms'):
         assert _caddy_regex(matcher) in docs, matcher

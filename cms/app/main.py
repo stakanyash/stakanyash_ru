@@ -4087,10 +4087,14 @@ def _collect_upload_tokens(value, tokens):
 
 def _used_upload_tokens():
     # All project fields (both languages, README, gallery, releases, credits)
-    # are walked recursively. Categories and settings are included too, so a
-    # file mentioned there is never considered unused.
+    # are walked recursively. Publications (including drafts), categories and
+    # settings are included too, so a file mentioned there is never considered
+    # unused.
     with db_conn() as con:
         projects = con.execute('SELECT id,payload FROM projects').fetchall()
+        publications = con.execute(
+            'SELECT cover,content_ru,content_en,summary_ru,summary_en FROM publications'
+        ).fetchall()
         categories = con.execute('SELECT tag,name_ru,name_en FROM categories').fetchall()
         meta = con.execute('SELECT value FROM app_meta').fetchall()
     tokens = set()
@@ -4102,6 +4106,9 @@ def _used_upload_tokens():
         if not isinstance(payload, dict):
             raise UploadUsageError(f'Некорректные данные проекта «{row["id"]}»')
         _collect_upload_tokens(payload, tokens)
+    for row in publications:
+        for key in ('cover','content_ru','content_en','summary_ru','summary_en'):
+            _collect_upload_tokens(row[key], tokens)
     for row in categories:
         for key in ('tag','name_ru','name_en'):
             _collect_upload_tokens(row[key], tokens)
@@ -5069,7 +5076,7 @@ def legacy_tools(request: Request): return _legacy_redirect('/tools', request)
 
 
 @app.get('/gamedev')
-def public_gamedev(): return FileResponse(SITE_ROOT / 'gamedev.html')
+def public_gamedev(): return RedirectResponse('/projects#category-game', status_code=301)
 
 
 @app.get('/gamedev.html')
@@ -5100,7 +5107,7 @@ def legacy_projects_en(request: Request): return _legacy_redirect('/en/projects'
 
 
 @app.get('/en/gamedev')
-def public_gamedev_en(): return RedirectResponse('/en/projects#games', status_code=301)
+def public_gamedev_en(): return RedirectResponse('/en/projects#category-game', status_code=301)
 
 
 @app.get('/en/gamedev.html')

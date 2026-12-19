@@ -14,6 +14,37 @@ def upload(client, csrf, data, filename='cover.png', content_type='image/png'):
     )
 
 
+def upload_bytes(client, csrf, marker, filename='file.png'):
+    data = b'\x89PNG\r\n\x1a\n' + marker.encode('utf-8')
+    response = upload(client, csrf, data, filename=filename)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def create_publication(client, csrf, slug, **overrides):
+    payload = {
+        'slug': slug,
+        'title_ru': 'Публикация для проверки загрузок',
+        'title_en': 'Publication upload scan test',
+        'summary_ru': '',
+        'summary_en': '',
+        'content_ru': 'Текст публикации.',
+        'content_en': 'Publication text.',
+        'category_slug': 'notes',
+        'project_id': '',
+        'cover': '',
+        'status': 'published',
+        'published_at': '2026-12-01T10:00:00+00:00',
+        'tags': [],
+    }
+    payload.update(overrides)
+    response = client.post(
+        '/api/admin/publications', json=payload, headers=auth_headers(csrf)
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
 def test_upload_requires_authentication(client, sample_png):
     response = client.post(
         '/api/admin/upload', files={'file': ('cover.png', sample_png, 'image/png')}
@@ -117,3 +148,82 @@ def test_upload_appears_as_unused_and_can_be_deleted(client, admin, sample_png):
     assert response.status_code == 200
     assert response.json()['deleted_count'] == 1
     assert not (cms.UPLOAD_DIR / uploaded['filename']).exists()
+
+
+def test_publication_uploads_are_scanned_as_used(client, admin):
+    cover = upload_bytes(client, admin, 'publication-cover', 'publication-cover.png')
+    content_ru = upload_bytes(client, admin, 'publication-ru', 'publication-ru.png')
+    content_en = upload_bytes(client, admin, 'publication-en', 'publication-en.png')
+    summary_ru = upload_bytes(
+        client, admin, 'publication-summary-ru', 'publication-summary-ru.png'
+    )
+    summary_en = upload_bytes(
+        client, admin, 'publication-summary-en', 'publication-summary-en.png'
+    )
+    draft = upload_bytes(client, admin, 'publication-draft', 'publication-draft.png')
+    unused = upload_bytes(client, admin, 'publication-unused', 'publication-unused.png')
+
+    create_publication(
+        client, admin, 'publication-upload-scan',
+        cover=cover['url'],
+        content_ru=f'![RU-изображение]({content_ru["url"]})',
+        content_en=f'![EN image]({content_en["url"]})',
+        summary_ru=f'Ссылка на файл: {summary_ru["url"]}',
+        summary_en=f'File link: {summary_en["url"]}',
+    )
+    create_publication(
+        client, admin, 'publication-upload-scan-draft',
+        status='draft',
+        published_at=None,
+        content_ru=f'![Черновик]({draft["url"]})',
+    )
+
+    scan = client.get('/api/admin/uploads/unused', headers=auth_headers(admin))
+    assert scan.status_code == 200
+    unused_names = {item['filename'] for item in scan.json()['files']}
+    used_names = {
+        cover['filename'], content_ru['filename'], content_en['filename'],
+        summary_ru['filename'], summary_en['filename'], draft['filename'],
+    }
+    assert used_names.isdisjoint(unused_names)
+    assert unused['filename'] in unused_names
+
+
+def test_shared_publication_upload_stays_used_after_one_publication_deleted(client, admin):
+    shared = upload_bytes(client, admin, 'publication-shared', 'publication-shared.png')
+    create_publication(
+        client, admin, 'publication-shared-one',
+        content_ru=f'![Изображение]({shared["url"]})',
+    )
+    create_publication(
+        client, admin, 'publication-shared-two',
+        content_en=f'![Image]({shared["url"]})',
+    )
+
+    response = client.delete(
+        '/api/admin/publications/publication-shared-one', headers=auth_headers(admin)
+    )
+    assert response.status_code == 200
+
+    scan = client.get('/api/admin/uploads/unused', headers=auth_headers(admin))
+    assert scan.status_code == 200
+    unused_names = {item['filename'] for item in scan.json()['files']}
+    assert shared['filename'] not in unused_names
+
+
+def test_publication_used_upload_cannot_be_deleted(client, admin):
+    cover = upload_bytes(client, admin, 'publication-protected', 'publication-protected.png')
+    create_publication(
+        client, admin, 'publication-protected-cover', cover=cover['url']
+    )
+
+    response = client.post(
+        '/api/admin/uploads/delete',
+        json={'confirmation': 'DELETE', 'filenames': [cover['filename']]},
+        headers=auth_headers(admin),
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body['deleted_count'] == 0
+    assert body['results'][0]['status'] == 'used'
+    assert (cms.UPLOAD_DIR / cover['filename']).is_file()
