@@ -1635,7 +1635,6 @@ async def startup():
         mode = con.execute('PRAGMA journal_mode').fetchone()[0]
         if str(mode).lower() != 'wal':
             logger.warning('SQLite journal mode is %s (WAL is unavailable on this filesystem)', mode)
-        con.execute("INSERT OR IGNORE INTO app_meta(key,value) VALUES('data_preservation_v1','done')")
         defaults = [('tool','Инструмент','Tool',10),('software','Программа','Software',20),('mod','Модификация','Mod',30),('game','Игра','Game',40)]
         con.executemany('INSERT OR IGNORE INTO categories(tag,name_ru,name_en,sort_order) VALUES(?,?,?,?)', defaults)
         now_iso = datetime.now(timezone.utc).isoformat()

@@ -48,7 +48,6 @@
     hovered: null,
     draggingId: null,
     marker: null,
-    readySentFor: '',
   };
 
   const byId = id => {
@@ -649,7 +648,6 @@
 
   function sendReady() {
     const key = `${state.page}:${state.lang}`;
-    state.readySentFor = key;
     post({
       type: 'visual:ready',
       page: state.page,
@@ -845,7 +843,6 @@
       const marker = ensureMarker();
       const children = Array.from(target.children).filter(child =>
         child !== dragged && child !== marker);
-      const rect = target.getBoundingClientRect();
       const horizontal = getComputedStyle(target).display.includes('flex') ||
         getComputedStyle(target).display.includes('grid');
       let reference = null;

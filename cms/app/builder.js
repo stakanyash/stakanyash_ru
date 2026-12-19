@@ -51,7 +51,6 @@
     serverDoc: null,
     rendered: {},
     renderToken: 0,
-    published: null,
     publishedVersion: 0,
     unpublished: false,
     savedStable: '',
@@ -193,10 +192,6 @@
 
   function pageInfo(key) {
     return state.pages.find(page => page.key === key) || PAGE_FALLBACK[0];
-  }
-
-  function pageLabel(key) {
-    return pageInfo(key).label;
   }
 
   function iframeUrl() {
@@ -435,7 +430,6 @@
     status('Загружаю черновик…');
     const data = await request(`/api/admin/visual/pages/${encodeURIComponent(state.page)}/${encodeURIComponent(state.lang)}`);
     state.serverDoc = data.draft || emptyDoc(state.page, state.lang);
-    state.published = data.published || null;
     state.rendered = data.rendered && typeof data.rendered === 'object' ? data.rendered : {};
     state.renderToken += 1;
     state.publishedVersion = Number(data.published_version) || 0;
@@ -1023,7 +1017,6 @@
       return;
     }
     const content = node.content || {};
-    const isAnchor = node.kind === 'anchor';
     const contentFields = [];
     if (!node.dynamic && (node.role === 'text' || node.role === 'heading')) {
       contentFields.push(textContentField(node, content));
@@ -1565,7 +1558,6 @@
       });
       state.doc = cleanDoc(data.published || data.draft || state.doc);
       state.serverDoc = clone(state.doc);
-      state.published = clone(state.doc);
       state.savedStable = stable(state.doc);
       state.publishedVersion = Number(data.published_version) || state.publishedVersion;
       state.unpublished = false;

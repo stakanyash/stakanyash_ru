@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import re
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 
 VISUAL_SCHEMA_VERSION = 1
 VISUAL_VERSION_KEEP = 30
@@ -74,17 +74,6 @@ _SAFE_VALUE_MARKERS = (';', '{', '}', '<', '>', '\\', 'url(', 'expression',
 
 class VisualValidationError(ValueError):
     pass
-
-
-def page_label(page: str) -> str:
-    return VISUAL_PAGES[page]['label']
-
-
-def page_path(page: str, lang: str, project_id: str | None = None) -> str:
-    path = VISUAL_PAGES[page]['paths'][lang]
-    if VISUAL_PAGES[page].get('needs_project') and project_id:
-        path = f'{path}?id={quote(str(project_id), safe="")}'
-    return path
 
 
 def empty_document(page: str, lang: str) -> dict:
