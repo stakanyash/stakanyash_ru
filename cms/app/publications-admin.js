@@ -3,9 +3,7 @@
 
   const $ = selector => document.querySelector(selector);
   const $$ = selector => Array.from(document.querySelectorAll(selector));
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[character]));
+  const esc = value => CmsUtils.escapeHtml(value);
 
   const DRAFT_KEY = 'stakanyash.publication-editor.draft.v1';
   const AUTOSAVE_DELAY = 1600;
@@ -61,11 +59,7 @@
   }
 
   function formatDate(value) {
-    if (!value) return '—';
-    const date = new Date(value);
-    return Number.isNaN(date.getTime())
-      ? String(value)
-      : date.toLocaleString('ru-RU', {year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'});
+    return CmsUtils.formatDateTime(value, '—');
   }
 
   function formatTime(value = Date.now()) {

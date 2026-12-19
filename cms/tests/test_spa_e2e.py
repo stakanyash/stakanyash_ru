@@ -976,3 +976,58 @@ def test_gamedev_redirects_to_category_anchor(live_site, browser):
         assert errors == [], errors
     finally:
         context.close()
+
+
+@pytest.mark.e2e
+def test_shared_ordering_utilities_preserve_release_and_project_order(live_site, browser):
+    context = browser.new_context()
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    try:
+        page.goto(live_site + '/projects', wait_until='domcontentloaded')
+        result = page.evaluate(
+            """() => {
+              const releases = [
+                {version: '1.3.2', date: '2024-01-01', order: 3},
+                {version: '1.3.10', date: '04.12.2024', order: 1},
+                {version: '1.3.9', date: '2024-06-01', order: 2},
+                {version: '2.0.0', date: '2025-06-01', order: 4},
+                {version: '1.10.0', date: '2024-12-01', order: 0},
+                {version: 'v1.3.11', date: '2025/01/15', order: 5},
+                {version: '1.4.0-beta', date: '', order: 6},
+                {version: 'Beta 2', date: 'not-a-date', order: 7},
+                {version: 'Beta 10', date: '2024', order: 8},
+                {version: '1.4.0', date: '31.12.2024', order: 9},
+              ];
+              const projects = [
+                {id: 'c', category_rank: 20, rank: 1},
+                {id: 'a', category_rank: 10, rank: 99},
+                {id: 'b', category_rank: null, rank: 15},
+                {id: 'd', category_rank: null, rank: 15},
+                {id: 'e'},
+              ];
+              return {
+                version: CmsUtils.sortReleasesForDisplay(releases, 'version').map(item => item.version),
+                date: CmsUtils.sortReleasesForDisplay(releases, 'date').map(item => item.version),
+                manual: CmsUtils.sortReleasesForDisplay(releases, 'manual').map(item => item.version),
+                projects: projects.sort(CmsUtils.compareProjects).map(item => item.id),
+              };
+            }"""
+        )
+        assert result['version'] == [
+            '2.0.0', '1.10.0', '1.4.0', '1.4.0-beta', 'v1.3.11',
+            '1.3.10', '1.3.9', '1.3.2', 'Beta 10', 'Beta 2',
+        ]
+        assert result['date'] == [
+            '2.0.0', 'v1.3.11', '1.4.0', '1.3.10', '1.10.0',
+            '1.3.9', '1.3.2', 'Beta 10', '1.4.0-beta', 'Beta 2',
+        ]
+        assert result['manual'] == [
+            '1.10.0', '1.3.10', '1.3.9', '1.3.2', '2.0.0',
+            'v1.3.11', '1.4.0-beta', 'Beta 2', 'Beta 10', '1.4.0',
+        ]
+        assert result['projects'] == ['a', 'b', 'd', 'c', 'e']
+        assert errors == [], errors
+    finally:
+        context.close()

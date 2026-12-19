@@ -44,7 +44,7 @@
  const T = (ru,en) => isEn()?en:ru;
  const homeHref = () => isEn() ? '/en' : '/';
  const localizedHref = path => `${isEn() ? '/en' : ''}${path}`;
- const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const esc = value => CmsUtils.escapeHtml(value);
  // Stable anchors for the visual builder. They are inert for normal visitors.
  const va = (id, role, label, container=false, extra='') => ` data-visual-id="${esc(id)}" data-visual-role="${esc(role)}" data-visual-label="${esc(label)}"${container?' data-visual-container="1"':''}${extra}`;
  const projectText = p => p[currentLang] || p.ru;
@@ -86,36 +86,8 @@
  };
  let WORKS = Array.isArray(window.WORKS) ? window.WORKS : [];
  WORKS.forEach(p => { if (Array.isArray(releaseManifest[p.id])) p.downloads = releaseManifest[p.id]; });
- // Release ordering mirrors the CMS/API comparator so preview data and legacy
- // manifests render the same way as the published project payload.
- const releaseSortMode = p => ['version','date','manual'].includes(p && p.release_sort) ? p.release_sort : 'version';
- const releaseVersionText = value => {let text=String(value??'').trim();if(/^[vV](?=\d)/.test(text))text=text.slice(1);return text.split('+')[0]};
- const releaseVersionParts = value => {const text=releaseVersionText(value),dash=text.indexOf('-');if(dash>0&&/\d/.test(text.slice(0,dash)))return [text.slice(0,dash),text.slice(dash+1)];const match=/^(\S*\d\S*)\s+(.+)$/.exec(text);return match?[match[1],match[2]]:[text,'']};
- const releaseVersionTokens = text => {const tokens=[],re=/\d+|[^\d]+/g;let match;while((match=re.exec(String(text||''))))tokens.push(/^\d+$/.test(match[0])?[0,Number(match[0])]:[1,match[0].toLowerCase()]);return tokens};
- const compareVersionTokens = (left,right) => {const length=Math.max(left.length,right.length);for(let index=0;index<length;index+=1){if(index>=left.length)return -1;if(index>=right.length)return 1;const a=left[index],b=right[index];if(a[0]!==b[0])return a[0]<b[0]?-1:1;if(a[1]!==b[1])return a[1]<b[1]?-1:1}return 0};
- const compareReleaseVersions = (left,right) => {const leftText=releaseVersionText(left),rightText=releaseVersionText(right),leftRank=/^\d/.test(leftText)?0:1,rightRank=/^\d/.test(rightText)?0:1;if(leftRank!==rightRank)return leftRank<rightRank?-1:1;const [leftCore,leftPre]=releaseVersionParts(left),[rightCore,rightPre]=releaseVersionParts(right);const core=compareVersionTokens(releaseVersionTokens(leftCore),releaseVersionTokens(rightCore));if(core)return core;if(leftPre===rightPre)return 0;if(!leftPre)return 1;if(!rightPre)return -1;return compareVersionTokens(releaseVersionTokens(leftPre),releaseVersionTokens(rightPre))};
- const releaseDateParts = value => {const text=String(value??'').trim();if(!text)return null;let match,y,mo,day;if((match=/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[T ].*)$/.exec(text))){y=Number(match[1]);mo=Number(match[2]);day=Number(match[3])}else if((match=/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/.exec(text))){day=Number(match[1]);mo=Number(match[2]);y=Number(match[3])}else if((match=/^(\d{4})[.\/](\d{1,2})[.\/](\d{1,2})$/.exec(text))){y=Number(match[1]);mo=Number(match[2]);day=Number(match[3])}else if((match=/^(\d{4})-(\d{1,2})$/.exec(text))){y=Number(match[1]);mo=Number(match[2]);day=1}else if((match=/^(\d{4})$/.exec(text))){y=Number(match[1]);mo=1;day=1}else return null;if(mo<1||mo>12||day<1||day>31)return null;const date=new Date(Date.UTC(y,mo-1,day));if(date.getUTCFullYear()!==y||date.getUTCMonth()!==mo-1||date.getUTCDate()!==day)return null;return date.getTime()};
- const releaseOrderValue = (item,index) => {const value=item&&item.order;if(value===''||value===null||value===undefined||typeof value==='boolean')return index;const order=Number(value);return Number.isFinite(order)?order:index};
- const sortProjectReleases = (items,project) => {
-  const mode=releaseSortMode(project);
-  const indexed=(Array.isArray(items)?items:[]).map((item,index)=>({item,index}));
-  if(mode==='manual'){indexed.sort((a,b)=>releaseOrderValue(a.item,a.index)-releaseOrderValue(b.item,b.index)||a.index-b.index);return indexed.map(entry=>entry.item)}
-  indexed.sort((a,b)=>{
-   if(mode==='date'){
-    const left=releaseDateParts(a.item&&a.item.date),right=releaseDateParts(b.item&&b.item.date);
-    if(left===null&&right===null)return a.index-b.index;
-    if(left===null)return 1;
-    if(right===null)return -1;
-    if(left!==right)return left>right?-1:1;
-    return a.index-b.index;
-   }
-   const leftRank=/^\d/.test(releaseVersionText(a.item&&a.item.version))?0:1,rightRank=/^\d/.test(releaseVersionText(b.item&&b.item.version))?0:1;
-   if(leftRank!==rightRank)return leftRank-rightRank;
-   const result=compareReleaseVersions(a.item&&a.item.version,b.item&&b.item.version);
-   return result?-result:a.index-b.index;
-  });
-  return indexed.map(entry=>entry.item);
- };
+ // Public API and preview releases are already sorted by the server. Legacy
+ // manifest overrides still use the shared client-side ordering helper.
  const releaseChangelogLink = file => {
   const publication=file&&file.publication;
   if(!publication||!publication.slug)return '';
@@ -136,20 +108,8 @@
  const heroBlock = () => {const heroId=String(siteConfig.hero_project_id||'');const p=heroId?WORKS.find(item=>item.id===heroId):null;if(!p)return heroPlaceholder();const t=projectText(p);const cover=assetPath(p.cover);const category=categoryMap[p.kind]||t.type||p.kind||'';return `<a class="hero-frame hero-placeholder hero-project"${va('home.hero','dynamic','Hero-проект')} href="${projectUrl(p)}" aria-label="${esc(p.title)}">${cover?`<img src="${esc(cover)}" alt="${esc(p.title)}" loading="eager">`:''}<div class="hero-caption"><strong data-visual-field="title" data-visual-field-label="Заголовок Hero">${esc(p.title)}</strong><span><span data-visual-field="subtitle" data-visual-field-label="Подпись Hero">${esc(category||T('Открыть проект','View project'))}</span> ${iconArrow()}</span></div></a>`;};
  const home = () => { const featured=WORKS.filter(p=>p.featured); const items=featured.length?featured:WORKS.slice(0,3); return `<main class="wrap"${va('page.main','container','Основное содержимое',true,' data-visual-locked="1"')}><section class="home-intro"${va('home.intro','container','Вступление',true)}><div class="intro-copy"${va('home.intro.copy','container','Текст вступления',true)}><span class="eyebrow"${va('home.intro.eyebrow','text','Надзаголовок')}>${T('ЛИЧНЫЙ САЙТ И ПРОЕКТЫ','PERSONAL WEBSITE & PROJECTS')}</span><h1${va('home.intro.title','heading','Заголовок')}>${T('Привет, я stakanyash','Hi, I’m stakanyash')}</h1><p${va('home.intro.lead','text','Описание')}>${T('Здесь собраны мои проекты, инструменты и эксперименты.','A place for my projects, tools and experiments.')}</p><div class="actions"${va('home.intro.actions','container','Кнопки',true)}><a class="btn" href="${localizedHref('/projects')}"${va('home.intro.catalog','button','Кнопка каталога')}>${T('Каталог проектов','Project catalogue')} ${iconArrow()}</a><a class="btn ghost" href="https://github.com/stakanyash" target="_blank" rel="noopener noreferrer"${va('home.intro.github','button','Кнопка GitHub')}>GitHub ${iconArrow()}</a></div></div>${heroBlock()}</section><section class="section"${va('home.featured','container','Избранные проекты',true)}>${items.length?`<div class="section-head"${va('home.featured.head','container','Заголовок секции',true)}><div><span class="eyebrow"${va('home.featured.eyebrow','text','Надзаголовок секции')}>${T('В ФОКУСЕ','IN FOCUS')}</span><h2${va('home.featured.title','heading','Заголовок секции')}>${T('Избранные проекты','Featured projects')}</h2></div><a href="${localizedHref('/projects')}"${va('home.featured.all','link','Ссылка на все проекты')}>${T('Все проекты','All projects')} ${iconArrow()}</a></div><div class="work-grid"${va('home.featured.grid','dynamic','Сетка проектов',true)}>${items.map(p=>card(p)).join('')}</div>`:emptyState()}</section></main>`; };
  const sectionBlock = (id, title, subtitle, items) => items.length ? `<section class="catalog-section" id="${esc(id)}"${va('catalog.'+id,'container','Секция каталога: '+title,true)}><div class="catalog-section-head"${va('catalog.'+id+'.head','container','Заголовок секции',true)}><div><span class="eyebrow">${esc(subtitle)}</span><h2${va('catalog.'+id+'.title','heading','Заголовок секции')}>${esc(title)}</h2></div><span class="section-count">${String(items.length).padStart(2,'0')}</span></div><div class="catalog-grid"${va('catalog.'+id+'.grid','dynamic','Сетка проектов',true)}>${items.map(p=>card(p)).join('')}</div></section>` : '';
- const projectOrder = (a,b) => {
-  const value = item => {
-   if(item.category_rank!==null&&item.category_rank!==undefined){
-    const rank = Number(item.category_rank);
-    if (Number.isFinite(rank)) return rank;
-   }
-   if(item.rank!==null&&item.rank!==undefined){
-    const fallback = Number(item.rank);
-    if (Number.isFinite(fallback)) return fallback;
-   }
-   return 1_000_000;
-  };
-  return value(a)-value(b) || String(a.id).localeCompare(String(b.id));
- };
+ // The API returns projects in global rank order. The catalogue still sorts
+ // within each category by its manual category rank, shared with the CMS.
  const catalog = () => {
   const pageTitle=T('Проекты','Projects');
   const subtitle=T('МОИ РАБОТЫ','MY WORK');
@@ -158,19 +118,22 @@
   const orderedTags=[...categoryRows.map(c=>c.tag),...Object.keys(categoryMap).filter(tag=>!categoryRows.some(c=>c.tag===tag))];
   const sections=[];
   for(const tag of orderedTags){
-   const items=(byKind.get(tag)||[]).slice().sort(projectOrder);
+   const items=(byKind.get(tag)||[]).slice().sort(CmsUtils.compareProjects);
    if(!items.length) continue;
    sections.push(sectionBlock(`category-${tag}`,categoryMap[tag]||tag,T('КАТЕГОРИЯ','CATEGORY'),items));
    byKind.delete(tag);
   }
-  const uncategorized=[...byKind.values()].flat().sort(projectOrder);
+  const uncategorized=[...byKind.values()].flat().sort(CmsUtils.compareProjects);
   if(uncategorized.length) sections.push(sectionBlock('category-uncategorized',T('Без категории','Uncategorized'),T('ПРОЕКТЫ','PROJECTS'),uncategorized));
   return `<main class="wrap"${va('page.main','container','Основное содержимое',true,' data-visual-locked="1"')}><section class="page-intro"${va('catalog.intro','container','Вступление каталога',true)}><div><span class="eyebrow"${va('catalog.intro.eyebrow','text','Надзаголовок')}>${subtitle}</span><h1${va('catalog.intro.title','heading','Заголовок страницы')}>${pageTitle}</h1></div></section>${sections.length?sections.join(''):emptyState()}</main>`;
  };
  const projectPage = id => {
   const p=WORKS.find(x=>x.id===id); if(!p) return `<main class="wrap page-intro"${va('page.main','container','Основное содержимое',true,' data-visual-locked="1"')}><h1>404</h1><p>${T('Проект не найден','Project not found')}</p></main>`;
   const t=projectText(p); const images=[...(p.cover?[p.cover]:[]),...(p.gallery||[])].filter((v,i,a)=>a.indexOf(v)===i);
-  const downloads = sortProjectReleases(Array.isArray(p.downloads) ? p.downloads : [], p);
+  const releasesFromManifest = Array.isArray((window.SITE_RELEASES || {})[p.id]);
+  const downloads = releasesFromManifest
+   ? CmsUtils.sortReleasesForDisplay(p.downloads, CmsUtils.releaseSortMode(p))
+   : (Array.isArray(p.downloads) ? p.downloads : []);
   const downloadsMarkup = downloads.length ? downloads.map(file => `<article class="release-item"><div class="release-main"><span class="release-version">${esc(file.version || T('Сборка','Build'))}</span><strong>${esc(file.name || p.title)}</strong><span class="release-meta">${[file.platform,file.size,file.date].filter(Boolean).map(esc).join(' · ')}</span>${(isEn()?(file.notes_en||file.notes):(file.notes_ru||file.notes))?`<p>${esc(isEn()?(file.notes_en||file.notes):(file.notes_ru||file.notes))}</p>`:''}${releaseChangelogLink(file)}</div><a class="btn release-download" href="${esc(assetPath(file.file))}" download>${T('Скачать','Download')} ${iconDownload()}</a></article>`).join('') : `<div class="release-empty"><span class="release-empty-icon">${iconDownload()}</span><div><strong>${T('Загрузки пока не опубликованы','No downloads published yet')}</strong><p>${T('Когда для этого проекта появятся сборки, их можно будет скачать прямо отсюда.','When builds are available for this project, they will be downloadable directly from this page.')}</p></div></div>`;
   const devs=Array.isArray(p.developers)?p.developers:[]; const participants=Array.isArray(p.participants)?p.participants:[]; const legacyCredits=(p.contributors||[]); const people=[...devs.map(name=>({name,contribution:T('Разработка','Development')})),...participants.filter(c=>!devs.some(name=>String(name).toLowerCase()===String(c.name).toLowerCase()))]; const localizedCredits=isEn()?(p.credits_en||p.credits||''):(p.credits||''); const contributors=(people.length||localizedCredits||legacyCredits.length)?`<section class="section project-contributors"${va('project.contributors','container','Участники проекта',true)}><div class="section-head"${va('project.contributors.head','container','Заголовок участников',true)}><div><span class="eyebrow"${va('project.contributors.eyebrow','text','Надзаголовок участников')}>${T('АВТОРСТВО','CREDITS')}</span><h2${va('project.contributors.title','heading','Заголовок участников')}>${T('Участники разработки','Project contributors')}</h2></div></div>${people.length?`<div class="contributors-grid"${va('project.contributors.grid','dynamic','Сетка участников')}>${people.map(c=>{const contribution=isEn()?(c.contribution_en||c.contribution||''):(c.contribution||'');return `<article class="contributor-card"><strong>${esc(c.name)}</strong>${contribution?`<p>${esc(contribution)}</p>`:''}</article>`}).join('')}</div>`:''}${localizedCredits?`<div class="credits-notes">${esc(localizedCredits).replace(/\n/g,'<br>')}</div>`:''}${legacyCredits.length?`<div class="contributors-grid legacy-contributors">${legacyCredits.map(c=>`<article class="contributor-card"><strong>${esc(c.name)}</strong><p>${esc(c.role||T('Участник','Contributor'))}${c.contribution?` · ${esc(c.contribution)}`:''}</p></article>`).join('')}</div>`:''}</section>`:'';
   const readme = p.readme && p.readme.has_content ? `<section class="section readme-section"${va('project.readme','container','README проекта',true)}><details><summary><span class="eyebrow"${va('project.readme.eyebrow','text','Надзаголовок README')}>${T('ПОДРОБНОЕ ОПИСАНИЕ','DETAILED DESCRIPTION')}</span><strong${va('project.readme.title','text','Заголовок README')}>${T('README проекта','Project README')}</strong></summary><div class="readme-content" id="project-readme"${va('project.readme.content','dynamic','Текст README')}>${projectReadmeHtml||T('Загрузка описания…','Loading description…')}</div></details></section>` : '';

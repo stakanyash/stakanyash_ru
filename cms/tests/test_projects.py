@@ -23,6 +23,25 @@ def test_project_id_is_normalized_to_lowercase(client, admin):
     assert response.json()['project']['id'] == 'mixed-case'
 
 
+def test_project_list_order_preserves_rank_and_admin_order(client, admin):
+    for project_id, rank in (
+        ('project-b', 20),
+        ('project-a', 10),
+        ('project-c', 10),
+    ):
+        response = client.post(
+            '/api/admin/projects',
+            json=project_payload(project_id, rank=rank),
+            headers=auth_headers(admin),
+        )
+        assert response.status_code == 200, response.text
+    expected = ['project-a', 'project-c', 'project-b']
+    public = client.get('/api/projects').json()
+    admin_list = client.get('/api/admin/projects', headers=auth_headers(admin)).json()
+    assert [item['id'] for item in public] == expected
+    assert [item['id'] for item in admin_list] == expected
+
+
 @pytest.mark.parametrize('overrides,status', [
     ({'id': 'a'}, 400),
     ({'id': '../escape'}, 400),
