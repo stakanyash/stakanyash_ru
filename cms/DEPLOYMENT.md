@@ -82,8 +82,11 @@ example.com {
     @legacy_en_index path /en/index.html
     redir @legacy_en_index /en 301
 
+    @gamedev path /gamedev
+    redir @gamedev /projects#category-game 301
+
     @en_gamedev path /en/gamedev
-    redir @en_gamedev /en/projects#games 301
+    redir @en_gamedev /en/projects#category-game 301
 
     # Canonical clean URLs do not use a trailing slash.
     @trailing_slash path_regexp trailing_slash ^(/en)?(/(projects|links|publications|publication|project))/$
@@ -121,7 +124,7 @@ example.com {
 }
 ```
 
-Public HTML routes go to FastAPI so it can serve the generated page with the published layout already embedded. Static assets, `robots.txt` and the legacy `.html` redirects stay in `/srv`. Old `.html` addresses return HTTP 301 to the clean URL, preserving the query string. Clean public URLs use no trailing slash; trailing-slash requests are redirected to the canonical URL with 301. English pages use the `/en` prefix and the same templates/API; project content is not duplicated. `/tools` remains a static standalone exception and is not proxied to the CMS. If your existing Caddy block already proxies the whole site with `reverse_proxy cms:8000`, you do not need to add these path matchers.
+Public HTML routes go to FastAPI so it can serve the generated page with the published layout already embedded. Static assets, `robots.txt` and the legacy `.html` redirects stay in `/srv`. Old `.html` addresses return HTTP 301 to the clean URL, preserving the query string. Clean public URLs use no trailing slash; trailing-slash requests are redirected to the canonical URL with 301. The legacy `/gamedev` and `/en/gamedev` addresses return 301 to `/projects#category-game` and `/en/projects#category-game`. English pages use the `/en` prefix and the same templates/API; project content is not duplicated. `/tools` remains a static standalone exception and is not proxied to the CMS. If your existing Caddy block already proxies the whole site with `reverse_proxy cms:8000`, you do not need to add these path matchers.
 ## 4. Build and start
 
 Run from `/home/user/server`:

@@ -13,8 +13,11 @@ stakanyash.ru {
     @legacy_en_index path /en/index.html
     redir @legacy_en_index /en 301
 
+    @gamedev path /gamedev
+    redir @gamedev /projects#category-game 301
+
     @en_gamedev path /en/gamedev
-    redir @en_gamedev /en/projects#games 301
+    redir @en_gamedev /en/projects#category-game 301
 
     # Canonical clean URLs do not use a trailing slash.
     @trailing_slash path_regexp trailing_slash ^(/en)?(/(projects|links|publications|publication|project))/$
