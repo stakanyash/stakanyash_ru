@@ -4,7 +4,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 from starlette.background import BackgroundTask
 from datetime import datetime, timezone
 from typing import Any
-from functools import wraps
+from functools import wraps, cmp_to_key
 from contextlib import asynccontextmanager, contextmanager
 import httpx, markdown, nh3
 from markdown.extensions import Extension
@@ -581,6 +581,284 @@ def clean_localized_block(value: Any, field: str) -> dict[str, Any]:
     return cleaned
 
 
+_RELEASE_SORT_MODES = ('version', 'date', 'manual')
+_RELEASE_VERSION_TOKEN_RE = re.compile(r'\d+|[^\d]+')
+
+
+def _release_sort_mode(value: Any) -> str:
+    """Return a supported public sort mode, falling back to version."""
+    mode = str(value or '').strip().lower()
+    return mode if mode in _RELEASE_SORT_MODES else 'version'
+
+
+def _release_sort_mode_strict(value: Any) -> str:
+    if value is None or value == '':
+        return 'version'
+    mode = str(value).strip().lower()
+    if mode not in _RELEASE_SORT_MODES:
+        raise HTTPException(400, 'Invalid release sort mode')
+    return mode
+
+
+def _release_publication_slug(value: Any) -> str:
+    if value is None:
+        return ''
+    text = validate_text(value, 'release publication', 80).strip().lower()
+    if not text:
+        return ''
+    if not _PUBLICATION_SLUG_RE.fullmatch(text):
+        raise HTTPException(400, 'Некорректная публикация релиза')
+    return text
+
+
+def _release_order_value(value: Any) -> int | None:
+    if value is None or value == '':
+        return None
+    if isinstance(value, bool):
+        raise HTTPException(400, 'Invalid release order')
+    try:
+        return max(0, min(1_000_000_000, int(value)))
+    except (TypeError, ValueError):
+        raise HTTPException(400, 'Invalid release order')
+
+
+def _release_version_text(value: Any) -> str:
+    text = str(value or '').strip()
+    text = re.sub(r'^[vV](?=\d)', '', text)
+    return text.split('+', 1)[0]
+
+
+def _release_version_parts(value: Any) -> tuple[str, str]:
+    text = _release_version_text(value)
+    dash = text.find('-')
+    if dash > 0 and any(char.isdigit() for char in text[:dash]):
+        return text[:dash], text[dash + 1:]
+    match = re.match(r'^(\S*\d\S*)\s+(.+)$', text)
+    if match:
+        return match.group(1), match.group(2)
+    return text, ''
+
+
+def _release_version_tokens(text: str) -> list[tuple[int, Any]]:
+    return [
+        (0, int(token)) if token.isdigit() else (1, token.lower())
+        for token in _RELEASE_VERSION_TOKEN_RE.findall(text)
+    ]
+
+
+def _compare_release_versions(left: Any, right: Any) -> int:
+    """Natural version comparison with numeric components and pre-releases.
+
+    Numeric-leading versions sort before arbitrary labels; labels are still
+    ordered naturally, so existing nonstandard release names keep working.
+    """
+    left_text, right_text = _release_version_text(left), _release_version_text(right)
+    left_rank = 0 if re.match(r'^\d', left_text) else 1
+    right_rank = 0 if re.match(r'^\d', right_text) else 1
+    if left_rank != right_rank:
+        return -1 if left_rank < right_rank else 1
+    left_core, left_pre = _release_version_parts(left)
+    right_core, right_pre = _release_version_parts(right)
+    left_core_tokens = _release_version_tokens(left_core)
+    right_core_tokens = _release_version_tokens(right_core)
+    if left_core_tokens != right_core_tokens:
+        return -1 if left_core_tokens < right_core_tokens else 1
+    # A final release is newer than its pre-release (1.3.10 > 1.3.10-beta).
+    if left_pre == right_pre:
+        return 0
+    if not left_pre:
+        return 1
+    if not right_pre:
+        return -1
+    left_pre_tokens = _release_version_tokens(left_pre)
+    right_pre_tokens = _release_version_tokens(right_pre)
+    if left_pre_tokens == right_pre_tokens:
+        return 0
+    return -1 if left_pre_tokens < right_pre_tokens else 1
+
+
+def _release_date_value(value: Any) -> float | None:
+    text = str(value or '').strip()
+    if not text:
+        return None
+    parsed = None
+    try:
+        parsed = datetime.fromisoformat(text.replace('Z', '+00:00'))
+    except ValueError:
+        parsed = None
+    if parsed is not None:
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.timestamp()
+    for fmt in ('%d.%m.%Y', '%d/%m/%Y', '%d-%m-%Y', '%Y/%m/%d', '%Y.%m.%d',
+                '%Y-%m', '%Y'):
+        try:
+            return datetime.strptime(text, fmt).replace(tzinfo=timezone.utc).timestamp()
+        except ValueError:
+            continue
+    return None
+
+
+def _release_sort_key(indexed: tuple[int, Any]) -> tuple[int, int]:
+    index, item = indexed
+    value = item.get('order') if isinstance(item, dict) else None
+    if isinstance(value, bool):
+        value = None
+    try:
+        order = int(value) if value not in (None, '') else index
+    except (TypeError, ValueError):
+        order = index
+    return order, index
+
+
+def sort_project_releases(downloads: Any, mode: str) -> list[Any]:
+    """Return releases in the requested display order without mutating data."""
+    items = downloads if isinstance(downloads, list) else []
+    indexed = list(enumerate(items))
+    mode = _release_sort_mode(mode)
+    if mode == 'manual':
+        return [item for _, item in sorted(indexed, key=_release_sort_key)]
+
+    def compare(left: tuple[int, Any], right: tuple[int, Any]) -> int:
+        left_index, left_item = left
+        right_index, right_item = right
+        left_value = left_item.get('version', '') if isinstance(left_item, dict) else ''
+        right_value = right_item.get('version', '') if isinstance(right_item, dict) else ''
+        if mode == 'date':
+            left_value = left_item.get('date', '') if isinstance(left_item, dict) else ''
+            right_value = right_item.get('date', '') if isinstance(right_item, dict) else ''
+            left_date = _release_date_value(left_value)
+            right_date = _release_date_value(right_value)
+            if left_date is None and right_date is None:
+                return left_index - right_index
+            if left_date is None:
+                return 1
+            if right_date is None:
+                return -1
+            if left_date != right_date:
+                return -1 if left_date > right_date else 1
+            return left_index - right_index
+        left_rank = 0 if re.match(r'^\d', _release_version_text(left_value)) else 1
+        right_rank = 0 if re.match(r'^\d', _release_version_text(right_value)) else 1
+        if left_rank != right_rank:
+            return left_rank - right_rank
+        result = _compare_release_versions(left_value, right_value)
+        if result:
+            return -result
+        return left_index - right_index
+
+    return [item for _, item in sorted(indexed, key=cmp_to_key(compare))]
+
+
+def _project_release_publication_refs(payload: Any) -> list[str]:
+    if not isinstance(payload, dict):
+        return []
+    downloads = payload.get('downloads')
+    if not isinstance(downloads, list):
+        return []
+    refs: list[str] = []
+    for item in downloads:
+        if not isinstance(item, dict):
+            continue
+        slug = item.get('publication_slug')
+        if isinstance(slug, str) and slug:
+            refs.append(slug)
+    return refs
+
+
+def validate_project_release_publications(con: sqlite3.Connection, p: dict[str, Any],
+                                           project_id: str = '') -> None:
+    """Enforce one-publication-per-release and one-release-per-publication."""
+    refs = _project_release_publication_refs(p)
+    unique = set(refs)
+    if len(unique) != len(refs):
+        raise HTTPException(400, 'Одна публикация не может быть привязана к нескольким релизам')
+    if not unique:
+        return
+    placeholders = ','.join('?' for _ in unique)
+    found = {
+        row['slug'] for row in con.execute(
+            f'SELECT slug FROM publications WHERE slug IN ({placeholders})',
+            list(unique),
+        ).fetchall()
+    }
+    if found != unique:
+        raise HTTPException(400, 'Связанная публикация не найдена')
+    rows = con.execute(
+        'SELECT id, payload FROM projects WHERE id<>?', (project_id or '',)
+    ).fetchall()
+    for row in rows:
+        try:
+            other = json.loads(row['payload'])
+        except (TypeError, ValueError):
+            continue
+        if unique.intersection(_project_release_publication_refs(other)):
+            raise HTTPException(409, 'Публикация уже привязана к релизу другого проекта')
+
+
+def update_project_release_publication_links(con: sqlite3.Connection, old_slug: str,
+                                             new_slug: str | None = None) -> None:
+    """Clear or re-point release links after a publication is removed/renamed."""
+    rows = con.execute('SELECT id, payload FROM projects').fetchall()
+    changed_at = datetime.now(timezone.utc).isoformat()
+    for row in rows:
+        try:
+            payload = json.loads(row['payload'])
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(payload, dict):
+            continue
+        downloads = payload.get('downloads')
+        if not isinstance(downloads, list):
+            continue
+        changed = False
+        for item in downloads:
+            if isinstance(item, dict) and item.get('publication_slug') == old_slug:
+                if new_slug:
+                    item['publication_slug'] = new_slug
+                else:
+                    item.pop('publication_slug', None)
+                changed = True
+        if changed:
+            con.execute(
+                'UPDATE projects SET payload=?, updated_at=? WHERE id=?',
+                (json.dumps(payload, ensure_ascii=False), changed_at, row['id']),
+            )
+
+
+def _decorate_public_releases(con: sqlite3.Connection | None,
+                              downloads: list[Any]) -> list[Any]:
+    slugs: list[str] = []
+    for item in downloads:
+        if not isinstance(item, dict):
+            continue
+        slug = item.get('publication_slug')
+        if isinstance(slug, str) and slug and slug not in slugs:
+            slugs.append(slug)
+    published: dict[str, dict[str, str]] = {}
+    if con is not None and slugs:
+        placeholders = ','.join('?' for _ in slugs)
+        rows = con.execute(
+            'SELECT slug, title_ru, title_en FROM publications '
+            f"WHERE status='published' AND slug IN ({placeholders})",
+            slugs,
+        ).fetchall()
+        for row in rows:
+            title_ru = row['title_ru'] or row['title_en'] or row['slug']
+            title_en = row['title_en'] or row['title_ru'] or row['slug']
+            published[row['slug']] = {
+                'slug': row['slug'], 'title_ru': title_ru, 'title_en': title_en,
+            }
+    for item in downloads:
+        if not isinstance(item, dict):
+            continue
+        slug = item.pop('publication_slug', '')
+        publication = published.get(slug) if isinstance(slug, str) else None
+        if publication is not None:
+            item['publication'] = publication
+    return downloads
+
+
 def clean_project(p: dict[str, Any]):
     if not isinstance(p, dict):
         raise HTTPException(400, 'Project must be an object')
@@ -636,9 +914,21 @@ def clean_project(p: dict[str, Any]):
     }
     for item in p['downloads']:
         if not isinstance(item,dict): raise HTTPException(400,'Invalid release')
-        downloads.append({k:validate_text(v,f'release {k}',release_limits[k], strip=False)
-                          for k,v in item.items() if k in release_limits})
+        release={}
+        for k,v in item.items():
+            if k == 'order':
+                order = _release_order_value(v)
+                if order is not None:
+                    release['order'] = order
+            elif k == 'publication_slug':
+                slug = _release_publication_slug(v)
+                if slug:
+                    release['publication_slug'] = slug
+            elif k in release_limits:
+                release[k]=validate_text(v,f'release {k}',release_limits[k], strip=False)
+        downloads.append(release)
     p['downloads']=downloads
+    p['release_sort']=_release_sort_mode_strict(p.get('release_sort'))
     readme=p.get('readme') or {}
     if not isinstance(readme,dict): raise HTTPException(400,'Invalid README')
     markdown=readme.get('markdown','')
@@ -650,13 +940,18 @@ def clean_project(p: dict[str, Any]):
                  'markdown_en':validate_text(readme.get('markdown_en',markdown),'README EN',MAX_README_CHARS,strip=False)}
     return p
 
-def public_project(row):
+def public_project(row, con=None):
     try:
         p=json.loads(row['payload'])
     except (TypeError, ValueError):
         p={}
     if not isinstance(p, dict):
         p={}
+    mode=_release_sort_mode(p.get('release_sort'))
+    p['release_sort']=mode
+    p['downloads']=_decorate_public_releases(
+        con, sort_project_releases(p.get('downloads'), mode)
+    )
     readme=p.get('readme')
     p['readme']={'has_content': readme_has_content(readme) if isinstance(readme, dict) else False}
     p['published']=bool(row['published']); p['updatedAt']=row['updated_at']
@@ -1522,7 +1817,7 @@ def public_site(response: Response):
 def list_projects():
     with db_conn() as con:
         rows=con.execute('SELECT * FROM projects WHERE published=1 ORDER BY json_extract(payload, "$.rank"), id').fetchall()
-    return [public_project(r) for r in rows]
+        return [public_project(r, con) for r in rows]
 
 @app.get('/api/projects/{project_id}/readme', response_class=HTMLResponse)
 def public_readme(project_id:str, lang:str='ru'):
@@ -1609,7 +1904,7 @@ def logout(response: Response, request: Request, _:sqlite3.Row=Depends(require_a
 def admin_projects(_:sqlite3.Row=Depends(require_admin)):
     with db_conn() as con:
         rows=con.execute('SELECT * FROM projects ORDER BY json_extract(payload, "$.rank"), id').fetchall()
-    return [public_project(r) for r in rows]
+        return [public_project(r, con) for r in rows]
 
 
 @app.get('/api/admin/projects/{project_id}')
@@ -1642,6 +1937,8 @@ async def save_project(project_id:str, request:Request, _:sqlite3.Row=Depends(re
                 body['readme']=existing.get('readme',{})
             else:
                 body['readme']=merge_readme(existing.get('readme'),body.get('readme'))
+            if 'release_sort' not in body:
+                body['release_sort']=existing.get('release_sort','version')
         p=clean_project(body)
         if p['id']!=project_id:
             raise HTTPException(400,'Project id mismatch')
@@ -1650,6 +1947,7 @@ async def save_project(project_id:str, request:Request, _:sqlite3.Row=Depends(re
             category_exists=con.execute('SELECT 1 FROM categories WHERE tag=?',(p.get('kind'),)).fetchone()
             if not category_exists:
                 raise HTTPException(400,'Выбери существующую категорию')
+            validate_project_release_publications(con, p, project_id)
             con.execute('INSERT INTO projects(id,payload,published,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,published=excluded.published,updated_at=excluded.updated_at',
                         (p['id'],json.dumps(p,ensure_ascii=False),int(bool(p.get('published',True))),now))
     return {'ok':True,'project':p,'updatedAt':now}
@@ -1674,6 +1972,7 @@ async def create_project(request:Request, _:sqlite3.Row=Depends(require_admin)):
             category_exists=con.execute('SELECT 1 FROM categories WHERE tag=?',(p.get('kind'),)).fetchone()
             if not category_exists:
                 raise HTTPException(400,'Выбери существующую категорию')
+            validate_project_release_publications(con, p, p['id'])
             try:
                 con.execute('INSERT INTO projects(id,payload,published,updated_at) VALUES(?,?,?,?)',
                             (p['id'],json.dumps(p,ensure_ascii=False),int(bool(p.get('published',True))),now))
@@ -1959,6 +2258,7 @@ async def update_publication(slug: str, request: Request,
                     'WHERE publication_slug=?',
                     (data['slug'], slug),
                 )
+                update_project_release_publication_links(con, slug, data['slug'])
             con.execute(
                 'DELETE FROM publication_tag_links WHERE publication_slug=?',
                 (data['slug'],),
@@ -1982,6 +2282,7 @@ async def delete_publication(slug: str, _: sqlite3.Row = Depends(require_admin))
             if not row:
                 raise HTTPException(404, 'Publication not found')
             con.execute('DELETE FROM publication_tag_links WHERE publication_slug=?', (slug,))
+            update_project_release_publication_links(con, slug)
             con.execute('DELETE FROM publications WHERE slug=?', (slug,))
     return {'ok': True}
 
@@ -3026,6 +3327,10 @@ async def admin_project_preview(request: Request):
         raise HTTPException(400, 'Invalid project preview data')
     project = clean_project(draft)
     project['published'] = True
+    with db_conn() as con:
+        project['downloads'] = _decorate_public_releases(
+            con, sort_project_releases(project.get('downloads'), project.get('release_sort'))
+        )
     readme = project.get('readme') if isinstance(project.get('readme'), dict) else {}
     project['readme'] = {**readme, 'has_content': readme_has_content(readme)}
     preview_readme = {

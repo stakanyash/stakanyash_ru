@@ -413,6 +413,9 @@ body.light .hero-project .hero-caption span{color:#f6e9df}
 .modal button .icon-ui{width:18px;height:18px}
 .social-arrow svg{display:block;width:20px;height:20px}
 .release-empty-icon svg{width:20px;height:20px}
+.release-changelog{display:inline-flex;align-items:center;gap:5px;width:max-content;max-width:100%;margin-top:2px;color:var(--peach);font-size:12px;font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.release-changelog:hover{text-decoration:underline}
+.release-changelog .icon-arrow{width:11px;height:11px}
 .work-meta .icon-arrow{width:14px;height:14px}
 .section-head a .icon-arrow{width:12px;height:12px}
 .btn .icon-arrow,.btn .icon-download{width:13px;height:13px}
